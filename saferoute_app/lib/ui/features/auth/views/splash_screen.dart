@@ -15,11 +15,11 @@ class SplashScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 88,
-                height: 88,
+                width: 84,
+                height: 84,
                 decoration: BoxDecoration(
                   color: SafeRouteColors.safeTeal.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(22),
                   border: Border.all(
                     color: SafeRouteColors.safeTeal,
                     width: 2,
@@ -27,7 +27,7 @@ class SplashScreen extends StatelessWidget {
                 ),
                 child: const Icon(
                   Icons.shield_outlined,
-                  size: 46,
+                  size: 42,
                   color: Colors.white,
                 ),
               ),
@@ -38,7 +38,7 @@ class SplashScreen extends StatelessWidget {
                   color: Colors.white,
                   fontSize: 30,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
+                  letterSpacing: -0.4,
                 ),
               ),
               const SizedBox(height: 8),
@@ -51,7 +51,13 @@ class SplashScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 28),
-              const CircularProgressIndicator(color: SafeRouteColors.safeTeal),
+              const SizedBox(
+                width: 140,
+                child: LinearProgressIndicator(
+                  color: SafeRouteColors.safeTeal,
+                  backgroundColor: Color(0xFF1F3654),
+                ),
+              ),
             ],
           ),
         ),

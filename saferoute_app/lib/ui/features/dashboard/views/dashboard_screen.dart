@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/safety_map_canvas.dart';
+import '../../../core/state_views.dart';
 import '../../../core/theme.dart';
 import '../view_models/dashboard_view_model.dart';
 
@@ -22,30 +23,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
         final vm = widget.viewModel;
         if (vm.isLoading && vm.snapshot == null) {
-          return const Center(child: CircularProgressIndicator());
+          return const SingleChildScrollView(
+            padding: EdgeInsets.all(16),
+            child: Center(
+              child: SizedBox(
+                width: 1080,
+                child: SkeletonList(itemCount: 4, height: 120),
+              ),
+            ),
+          );
         }
         if (vm.error != null && vm.snapshot == null) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.cloud_off, size: 48, color: SafeRouteColors.textMuted),
-                  const SizedBox(height: 12),
-                  Text('Could not reach SafeRoute backend:\n${vm.error}', textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  ElevatedButton.icon(
-                    onPressed: vm.loadDashboard,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
-                  ),
-                ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: ErrorStateBanner(
+                  message: 'Could not reach SafeRoute backend: ${vm.error}',
+                  onRetry: vm.loadDashboard,
+                ),
               ),
             ),
           );
@@ -63,316 +66,439 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: const EdgeInsets.all(16),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1080),
+                constraints: const BoxConstraints(maxWidth: 1120),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Hero SOS & Current Location Card
+                    // Primary Safety Command Surface
                     Container(
-                      padding: const EdgeInsets.all(18),
+                      padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [SafeRouteColors.primaryNavy, Color(0xFF173D6A)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(20),
+                        color: palette.railBackground,
+                        borderRadius: BorderRadius.circular(18),
                       ),
                       child: Wrap(
-                        spacing: 16,
+                        spacing: 18,
                         runSpacing: 16,
                         alignment: WrapAlignment.spaceBetween,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 520),
+                            constraints: const BoxConstraints(maxWidth: 580),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Welcome back, ${snap.user.name.split(' ').first}',
+                                  'Good transit, ${snap.user.name.split(' ').first}',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.3,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
                                 Row(
                                   children: [
-                                    const Icon(Icons.location_on, size: 16, color: SafeRouteColors.safeTeal),
-                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.my_location,
+                                      size: 15,
+                                      color: palette.safe,
+                                    ),
+                                    const SizedBox(width: 6),
                                     Expanded(
                                       child: Text(
-                                        '${snap.user.homeArea} • ${loc?.label ?? 'GPS Active'}',
-                                        style: const TextStyle(color: Color(0xFFC9DBEE), fontSize: 13),
+                                        loc != null &&
+                                                loc.label != snap.user.homeArea
+                                            ? '${snap.user.homeArea} • ${loc.label}'
+                                            : snap.user.homeArea,
+                                        style: const TextStyle(
+                                          color: Color(0xFFC2D2E4),
+                                          fontSize: 13,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 14),
                                 Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
-                                    _StatusPill(
+                                    _CommandStatusPill(
                                       icon: Icons.share_location,
                                       label: snap.activeShare != null
-                                          ? 'Live Share Active (${snap.activeShare!.progressPercent}%)'
+                                          ? 'Live Share ${snap.activeShare!.progressPercent}%'
                                           : 'Live Share Off',
                                       color: snap.activeShare != null
                                           ? SafeRouteColors.safeTeal
-                                          : Colors.white24,
+                                          : Colors.white12,
+                                      onTap: () => context.go('/live-location'),
                                     ),
-                                    _StatusPill(
-                                      icon: Icons.timer_outlined,
+                                    _CommandStatusPill(
+                                      icon: Icons.fact_check_outlined,
                                       label: snap.activeJourney != null
-                                          ? 'Check-in Due: ${snap.activeJourney!.destination}'
-                                          : 'No Active Journey',
+                                          ? 'Check-in: ${snap.activeJourney!.destination}'
+                                          : 'No Active Check-in',
                                       color: snap.activeJourney != null
                                           ? SafeRouteColors.cautionAmber
-                                          : Colors.white24,
+                                          : Colors.white12,
+                                      onTap: () => context.go('/journeys'),
+                                    ),
+                                    _CommandStatusPill(
+                                      icon: Icons.notifications_outlined,
+                                      label: '${snap.unreadNotifications} Unread Alerts',
+                                      color: snap.unreadNotifications > 0
+                                          ? const Color(0xFF1D4ED8)
+                                          : Colors.white12,
+                                      onTap: () => context.go('/notifications'),
                                     ),
                                   ],
                                 ),
                               ],
                             ),
                           ),
-                          SizedBox(
-                            width: 190,
-                            height: 62,
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: SafeRouteColors.sosCrimson,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              SizedBox(
+                                height: 54,
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    side: const BorderSide(color: Colors.white24),
+                                  ),
+                                  onPressed: () => context.go('/routes'),
+                                  icon: const Icon(Icons.alt_route),
+                                  label: const Text('Plan Safe Route'),
                                 ),
                               ),
-                              onPressed: () => context.go('/sos'),
-                              icon: const Icon(Icons.sos, size: 28),
-                              label: Text(
-                                snap.activeSos != null ? 'SOS ACTIVE' : 'ONE-TAP SOS',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
+                              SizedBox(
+                                height: 54,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: SafeRouteColors.sosCrimson,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                                  ),
+                                  onPressed: () => context.go('/sos'),
+                                  icon: const Icon(Icons.sos, size: 24),
+                                  label: Text(
+                                    snap.activeSos != null ? 'SOS ACTIVE' : 'ONE-TAP SOS',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
 
-                    // Quick Action Grid (All core & extended modules)
+                    // Tonal Tool Strip (replaces generic 8-card clutter)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _QuickToolPill(
+                            icon: Icons.alt_route,
+                            label: 'Safe Routes',
+                            onTap: () => context.go('/routes'),
+                          ),
+                          _QuickToolPill(
+                            icon: Icons.share_location,
+                            label: 'Live Location',
+                            onTap: () => context.go('/live-location'),
+                          ),
+                          _QuickToolPill(
+                            icon: Icons.directions_transit_outlined,
+                            label: 'Urban Mobility',
+                            onTap: () => context.go('/mobility'),
+                          ),
+                          _QuickToolPill(
+                            icon: Icons.local_hospital_outlined,
+                            label: 'Help Hubs',
+                            onTap: () => context.go('/emergency-services'),
+                          ),
+                          _QuickToolPill(
+                            icon: Icons.campaign_outlined,
+                            label: 'Report Hazard',
+                            onTap: () => context.go('/reports'),
+                          ),
+                          _QuickToolPill(
+                            icon: Icons.group_outlined,
+                            label: 'Trusted Contacts',
+                            onTap: () => context.go('/contacts'),
+                          ),
+                          _QuickToolPill(
+                            icon: Icons.fact_check_outlined,
+                            label: 'Check-ins',
+                            onTap: () => context.go('/journeys'),
+                          ),
+                          if (snap.user.isAdmin)
+                            _QuickToolPill(
+                              icon: Icons.admin_panel_settings_outlined,
+                              label: 'Admin Ops',
+                              onTap: () => context.go('/admin'),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Interactive Safety Map + Nearby Help Hubs
                     LayoutBuilder(
                       builder: (context, constraints) {
-                        final cols = constraints.maxWidth > 760
-                            ? 4
-                            : constraints.maxWidth > 480
-                                ? 2
-                                : 2;
-                        final actions = [
-                          (
-                            'Safe Route',
-                            'Well-lit & sorted paths',
-                            Icons.alt_route,
-                            SafeRouteColors.safeTeal,
-                            '/routes',
-                          ),
-                          (
-                            'Live Location',
-                            'Share GPS with contacts',
-                            Icons.share_location,
-                            const Color(0xFF2563EB),
-                            '/live-location',
-                          ),
-                          (
-                            'Urban Mobility',
-                            'Metro, buses & cabs',
-                            Icons.directions_transit,
-                            const Color(0xFF7C3AED),
-                            '/mobility',
-                          ),
-                          (
-                            'Emergency Help',
-                            'Police, hospitals & 24/7',
-                            Icons.local_hospital,
-                            SafeRouteColors.sosCrimson,
-                            '/emergency-services',
-                          ),
-                          (
-                            'Report Incident',
-                            'Community safety map',
-                            Icons.report_problem_outlined,
-                            SafeRouteColors.cautionAmber,
-                            '/reports',
-                          ),
-                          (
-                            'Trusted Contacts',
-                            'SOS & sharing permissions',
-                            Icons.group_outlined,
-                            const Color(0xFF0D9488),
-                            '/contacts',
-                          ),
-                          (
-                            'Travel Check-ins',
-                            'History & arrival timer',
-                            Icons.fact_check_outlined,
-                            const Color(0xFF4F46E5),
-                            '/journeys',
-                          ),
-                          (
-                            snap.user.isAdmin ? 'Admin Console' : 'Alerts (${snap.unreadNotifications})',
-                            snap.user.isAdmin ? 'Moderate reports & ops' : 'Safety & transit updates',
-                            snap.user.isAdmin ? Icons.admin_panel_settings : Icons.notifications_active_outlined,
-                            SafeRouteColors.primaryNavy,
-                            snap.user.isAdmin ? '/admin' : '/notifications',
-                          ),
-                        ];
-
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: actions.length,
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: cols,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: constraints.maxWidth > 760 ? 1.7 : 1.55,
-                          ),
-                          itemBuilder: (context, idx) {
-                            final item = actions[idx];
-                            return InkWell(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: () => context.go(item.$5),
-                              child: Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(item.$3, color: item.$4, size: 26),
-                                      const Spacer(),
-                                      Text(
-                                        item.$1,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 14,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        item.$2,
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: SafeRouteColors.textMuted,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
+                        final wide = constraints.maxWidth >= 820;
+                        final mapWidget = SafetyMapCanvas(
+                          routes: const [],
+                          reports: snap.verifiedAlerts,
+                          services: snap.nearbyServices,
+                          userLat: lat,
+                          userLng: lng,
+                          height: wide ? 268 : 210,
                         );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Urban Safety Map Overview
-                    SafetyMapCanvas(
-                      routes: const [],
-                      reports: snap.verifiedAlerts,
-                      services: snap.nearbyServices,
-                      userLat: lat,
-                      userLng: lng,
-                      height: 200,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Recent Activity + Nearby Emergency Services
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final wide = constraints.maxWidth > 740;
-                        final left = Card(
+                        final servicesPanel = Card(
+                          margin: EdgeInsets.zero,
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     const Text(
-                                      'Recent Travel Activity',
-                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                      'Nearest Help Hubs',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                     TextButton(
-                                      onPressed: () => context.go('/journeys'),
-                                      child: const Text('See All'),
+                                      onPressed: () =>
+                                          context.go('/emergency-services'),
+                                      child: const Text('All Hubs'),
                                     ),
                                   ],
                                 ),
-                                ...snap.recentJourneys.map(
-                                  (j) => ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    leading: Icon(
-                                      j.status == 'checked_in'
-                                          ? Icons.verified_user
-                                          : j.status == 'missed'
-                                              ? Icons.warning_amber
-                                              : Icons.directions_walk,
-                                      color: j.status == 'checked_in'
-                                          ? SafeRouteColors.safeGreen
-                                          : j.status == 'missed'
-                                              ? SafeRouteColors.sosCrimson
-                                              : SafeRouteColors.safeTeal,
+                                const Divider(),
+                                if (snap.nearbyServices.isEmpty)
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 16),
+                                    child: Text('No nearby services found.'),
+                                  )
+                                else
+                                  ...snap.nearbyServices.map(
+                                    (s) => ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      dense: true,
+                                      leading: Icon(
+                                        s.type == 'police'
+                                            ? Icons.local_police_outlined
+                                            : s.type == 'hospital'
+                                                ? Icons.local_hospital_outlined
+                                                : Icons.support_agent,
+                                        color: palette.sos,
+                                      ),
+                                      title: Text(
+                                        s.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        s.phone,
+                                        style: tabularNumericStyle.copyWith(
+                                          fontSize: 12,
+                                          color: palette.mutedText,
+                                        ),
+                                      ),
+                                      trailing: Text(
+                                        '${s.distanceKm} km',
+                                        style: tabularNumericStyle.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12,
+                                        ),
+                                      ),
                                     ),
-                                    title: Text('${j.origin} → ${j.destination}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                                    subtitle: Text('${j.transportMode} • Safety ${j.safetyScore}/100'),
-                                    trailing: Chip(label: Text(j.status.toUpperCase(), style: const TextStyle(fontSize: 10))),
                                   ),
+                              ],
+                            ),
+                          ),
+                        );
+
+                        if (wide) {
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(flex: 6, child: mapWidget),
+                              const SizedBox(width: 14),
+                              Expanded(flex: 4, child: servicesPanel),
+                            ],
+                          );
+                        }
+                        return Column(
+                          children: [
+                            mapWidget,
+                            const SizedBox(height: 12),
+                            servicesPanel,
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Travel Activity + Verified Community Alerts
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final wide = constraints.maxWidth >= 760;
+                        final left = Card(
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text(
+                                      'Recent Travel Activity',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => context.go('/journeys'),
+                                      child: const Text('History'),
+                                    ),
+                                  ],
                                 ),
+                                const Divider(),
+                                if (snap.recentJourneys.isEmpty)
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 12),
+                                    child: Text('No recent journeys recorded.'),
+                                  )
+                                else
+                                  ...snap.recentJourneys.map(
+                                    (j) => ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      leading: Icon(
+                                        j.status == 'checked_in'
+                                            ? Icons.verified_user
+                                            : j.status == 'missed'
+                                                ? Icons.warning_amber_rounded
+                                                : Icons.directions_walk,
+                                        color: j.status == 'checked_in'
+                                            ? palette.safe
+                                            : j.status == 'missed'
+                                                ? palette.sos
+                                                : palette.caution,
+                                      ),
+                                      title: Text(
+                                        '${j.origin} → ${j.destination}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        '${j.transportMode} • Safety ${j.safetyScore}/100',
+                                        style: tabularNumericStyle.copyWith(
+                                          fontSize: 12,
+                                          color: palette.mutedText,
+                                        ),
+                                      ),
+                                      trailing: Chip(
+                                        label: Text(
+                                          j.status.toUpperCase(),
+                                          style: const TextStyle(fontSize: 10),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
                         );
 
                         final right = Card(
+                          margin: EdgeInsets.zero,
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     const Text(
                                       'Verified Safety Alerts',
-                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                     TextButton(
                                       onPressed: () => context.go('/reports'),
-                                      child: const Text('Community Map'),
+                                      child: const Text('All Reports'),
                                     ),
                                   ],
                                 ),
-                                ...snap.verifiedAlerts.map(
-                                  (rep) => ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    leading: const Icon(Icons.report_gmailerrorred, color: SafeRouteColors.cautionAmber),
-                                    title: Text(rep.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                    subtitle: Text('${rep.locationName} • ${rep.severity.toUpperCase()}'),
-                                    trailing: Text('${rep.upvotes} ▲', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                const Divider(),
+                                if (snap.verifiedAlerts.isEmpty)
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 12),
+                                    child: Text('No verified alerts nearby.'),
+                                  )
+                                else
+                                  ...snap.verifiedAlerts.map(
+                                    (rep) => ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      leading: Icon(
+                                        Icons.report_gmailerrorred,
+                                        color: palette.caution,
+                                      ),
+                                      title: Text(
+                                        rep.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        '${rep.locationName} • ${rep.severity.toUpperCase()}',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: palette.mutedText,
+                                        ),
+                                      ),
+                                      trailing: Text(
+                                        '${rep.upvotes} ▲',
+                                        style: tabularNumericStyle.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           ),
@@ -383,7 +509,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(child: left),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 14),
                               Expanded(child: right),
                             ],
                           );
@@ -408,35 +534,75 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({
+class _CommandStatusPill extends StatelessWidget {
+  const _CommandStatusPill({
     required this.icon,
     required this.label,
     required this.color,
+    required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final Color color;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(20),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: Colors.white),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: Colors.white),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-          ),
-        ],
+    );
+  }
+}
+
+class _QuickToolPill extends StatelessWidget {
+  const _QuickToolPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Theme.of(context).cardTheme.color,
+          minimumSize: const Size(48, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+        ),
+        onPressed: onTap,
+        icon: Icon(icon, size: 17, color: palette.safe),
+        label: Text(label, style: const TextStyle(fontSize: 13)),
       ),
     );
   }

@@ -33,55 +33,59 @@ class SortFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final cardColor = Theme.of(context).cardTheme.color;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: palette.hairline),
       ),
       child: Wrap(
-        spacing: 8,
+        spacing: 10,
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.sort_rounded,
-                size: 18,
-                color: SafeRouteColors.primaryNavy,
-              ),
+              Icon(Icons.sort_rounded, size: 18, color: palette.safe),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   fontSize: 13,
-                  color: SafeRouteColors.primaryNavy,
                 ),
               ),
             ],
           ),
           DropdownButtonHideUnderline(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: SafeRouteColors.surfaceBg,
+                color: palette.subtleSurface,
                 borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: palette.hairline),
               ),
               child: DropdownButton<String>(
                 key: const Key('sort_dropdown'),
                 value: selectedKey,
                 isDense: true,
+                borderRadius: BorderRadius.circular(12),
                 items: options
                     .map(
                       (o) => DropdownMenuItem<String>(
                         value: o.key,
                         child: Text(
                           o.label,
-                          style: const TextStyle(fontSize: 13),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     )
@@ -94,18 +98,28 @@ class SortFilterBar extends StatelessWidget {
               ),
             ),
           ),
-          ActionChip(
-            key: const Key('sort_direction_toggle'),
-            avatar: Icon(
-              ascending ? Icons.arrow_upward : Icons.arrow_downward,
-              size: 16,
-              color: SafeRouteColors.primaryNavy,
+          SizedBox(
+            height: 40,
+            child: OutlinedButton.icon(
+              key: const Key('sort_direction_toggle'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(48, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                backgroundColor: palette.subtleSurface,
+              ),
+              onPressed: () => onSortChanged(selectedKey, !ascending),
+              icon: Icon(
+                ascending ? Icons.arrow_upward : Icons.arrow_downward,
+                size: 16,
+              ),
+              label: Text(
+                ascending ? 'Asc' : 'Desc',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-            label: Text(
-              ascending ? 'Asc' : 'Desc',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
-            onPressed: () => onSortChanged(selectedKey, !ascending),
           ),
           ?trailing,
         ],

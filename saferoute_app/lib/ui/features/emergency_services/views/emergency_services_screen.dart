@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/sort_bar.dart';
+import '../../../core/state_views.dart';
 import '../../../core/theme.dart';
 import '../view_models/emergency_services_view_model.dart';
 
@@ -16,9 +17,21 @@ class EmergencyServicesScreen extends StatefulWidget {
 
 class _EmergencyServicesScreenState extends State<EmergencyServicesScreen> {
   static const _sortOptions = [
-    SortOption(key: 'distance_km', label: 'Nearest Distance', defaultAscending: true),
-    SortOption(key: 'eta_minutes', label: 'Fastest Reach', defaultAscending: true),
-    SortOption(key: 'rating', label: 'Highest Rated', defaultAscending: false),
+    SortOption(
+      key: 'distance_km',
+      label: 'Nearest Distance',
+      defaultAscending: true,
+    ),
+    SortOption(
+      key: 'eta_minutes',
+      label: 'Fastest Reach',
+      defaultAscending: true,
+    ),
+    SortOption(
+      key: 'rating',
+      label: 'Highest Rated',
+      defaultAscending: false,
+    ),
     SortOption(key: 'name', label: 'Name (A–Z)', defaultAscending: true),
   ];
 
@@ -43,6 +56,7 @@ class _EmergencyServicesScreenState extends State<EmergencyServicesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
@@ -51,7 +65,7 @@ class _EmergencyServicesScreenState extends State<EmergencyServicesScreen> {
           padding: const EdgeInsets.all(16),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
+              constraints: const BoxConstraints(maxWidth: 980),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -74,7 +88,7 @@ class _EmergencyServicesScreenState extends State<EmergencyServicesScreen> {
                   ),
                   const SizedBox(height: 10),
                   SortFilterBar(
-                    label: 'Sort Services',
+                    label: 'Sort Help Hubs',
                     options: _sortOptions,
                     selectedKey: vm.sortBy,
                     ascending: vm.ascending,
@@ -85,12 +99,21 @@ class _EmergencyServicesScreenState extends State<EmergencyServicesScreen> {
                       onSelected: vm.setOpenOnly,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   if (vm.isLoading)
-                    const Center(child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator(),
-                    ))
+                    const SkeletonList(itemCount: 3, height: 132)
+                  else if (vm.services.isEmpty)
+                    EmptyStateView(
+                      icon: Icons.local_hospital_outlined,
+                      title: 'No matching emergency hubs',
+                      message:
+                          'Show all service categories or turn off the Open Now filter to view nearby stations.',
+                      actionLabel: 'Show All Hubs',
+                      onAction: () {
+                        vm.setOpenOnly(false);
+                        vm.setType('all');
+                      },
+                    )
                   else
                     ...vm.services.map(
                       (svc) => Card(
@@ -99,15 +122,19 @@ class _EmergencyServicesScreenState extends State<EmergencyServicesScreen> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CircleAvatar(
-                                backgroundColor: SafeRouteColors.sosCrimson
-                                    .withValues(alpha: 0.1),
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: palette.sosContainer,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                                 child: Icon(
                                   _typeIcon(svc.type),
-                                  color: SafeRouteColors.sosCrimson,
+                                  color: palette.sos,
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,35 +149,55 @@ class _EmergencyServicesScreenState extends State<EmergencyServicesScreen> {
                                     const SizedBox(height: 3),
                                     Text(
                                       svc.address,
-                                      style: const TextStyle(
-                                        color: SafeRouteColors.textMuted,
+                                      style: TextStyle(
+                                        color: palette.mutedText,
                                         fontSize: 13,
                                       ),
                                     ),
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: 10),
                                     Wrap(
                                       spacing: 8,
                                       runSpacing: 6,
                                       children: [
                                         Chip(
                                           label: Text(
-                                            '${svc.distanceKm} km (${svc.etaMinutes} min)',
+                                            '${svc.distanceKm} km • ${svc.etaMinutes} min',
+                                            style: tabularNumericStyle,
                                           ),
                                         ),
-                                        Chip(label: Text('${svc.rating} ★')),
+                                        Chip(
+                                          label: Text(
+                                            '${svc.rating} ★',
+                                            style: tabularNumericStyle,
+                                          ),
+                                        ),
                                         if (svc.isOpen24h)
-                                          const Chip(label: Text('24/7 Open')),
+                                          Chip(
+                                            backgroundColor:
+                                                palette.safeContainer,
+                                            label: Text(
+                                              '24/7 Open',
+                                              style: TextStyle(
+                                                color: palette.safe,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
                                       ],
                                     ),
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: 10),
                                     Wrap(
                                       spacing: 8,
+                                      runSpacing: 8,
                                       children: [
                                         ElevatedButton.icon(
                                           onPressed: () => launchUrl(
                                             Uri(
                                               scheme: 'tel',
-                                              path: svc.phone.split('/').first.trim(),
+                                              path: svc.phone
+                                                  .split('/')
+                                                  .first
+                                                  .trim(),
                                             ),
                                           ),
                                           icon: const Icon(Icons.call, size: 16),
@@ -162,7 +209,10 @@ class _EmergencyServicesScreenState extends State<EmergencyServicesScreen> {
                                               'https://www.google.com/maps/search/?api=1&query=${svc.latitude},${svc.longitude}',
                                             ),
                                           ),
-                                          icon: const Icon(Icons.directions, size: 16),
+                                          icon: const Icon(
+                                            Icons.directions,
+                                            size: 16,
+                                          ),
                                           label: const Text('Directions'),
                                         ),
                                       ],

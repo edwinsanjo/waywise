@@ -48,6 +48,7 @@ class SafeRouteApp extends StatefulWidget {
 }
 
 class _SafeRouteAppState extends State<SafeRouteApp> {
+  late final ThemeController _themeController;
   late final AuthViewModel _authVm;
   late final DashboardViewModel _dashboardVm;
   late final SosViewModel _sosVm;
@@ -65,6 +66,7 @@ class _SafeRouteAppState extends State<SafeRouteApp> {
   @override
   void initState() {
     super.initState();
+    _themeController = ThemeController();
     _authVm = widget.authViewModel ??
         AuthViewModel(repository: widget.repository)..initialize();
     _dashboardVm = DashboardViewModel(
@@ -120,6 +122,7 @@ class _SafeRouteAppState extends State<SafeRouteApp> {
         ShellRoute(
           builder: (context, state, child) => _SafeRouteShell(
             authViewModel: _authVm,
+            themeController: _themeController,
             currentPath: state.matchedLocation,
             child: child,
           ),
@@ -190,11 +193,18 @@ class _SafeRouteAppState extends State<SafeRouteApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'SafeRoute – Personal Safety & Smart Urban Mobility',
-      debugShowCheckedModeBanner: false,
-      theme: buildSafeRouteTheme(),
-      routerConfig: _router,
+    return ListenableBuilder(
+      listenable: _themeController,
+      builder: (context, _) {
+        return MaterialApp.router(
+          title: 'SafeRoute – Personal Safety & Smart Urban Mobility',
+          debugShowCheckedModeBanner: false,
+          themeMode: _themeController.mode,
+          theme: buildSafeRouteTheme(brightness: Brightness.light),
+          darkTheme: buildSafeRouteTheme(brightness: Brightness.dark),
+          routerConfig: _router,
+        );
+      },
     );
   }
 }
@@ -202,36 +212,38 @@ class _SafeRouteAppState extends State<SafeRouteApp> {
 class _SafeRouteShell extends StatelessWidget {
   const _SafeRouteShell({
     required this.authViewModel,
+    required this.themeController,
     required this.currentPath,
     required this.child,
   });
 
   final AuthViewModel authViewModel;
+  final ThemeController themeController;
   final String currentPath;
   final Widget child;
 
   static const _primaryRoutes = [
-    ('/', 'Home', Icons.dashboard_outlined),
-    ('/routes', 'Safe Route', Icons.alt_route),
-    ('/sos', 'SOS', Icons.sos),
-    ('/mobility', 'Mobility', Icons.directions_transit_outlined),
-    ('/reports', 'Reports', Icons.report_problem_outlined),
+    ('/', 'Home', Icons.shield_outlined, Icons.shield),
+    ('/routes', 'Routes', Icons.alt_route, Icons.alt_route),
+    ('/sos', 'SOS', Icons.sos_outlined, Icons.sos),
+    ('/mobility', 'Transit', Icons.directions_transit_outlined, Icons.directions_transit),
+    ('/reports', 'Reports', Icons.campaign_outlined, Icons.campaign),
   ];
 
   String _pageTitle(String path) {
     const titles = {
-      '/': 'SafeRoute Dashboard',
+      '/': 'SafeRoute',
       '/routes': 'Safe Route Navigation',
-      '/sos': 'Emergency SOS & Helplines',
+      '/sos': 'Emergency SOS',
       '/mobility': 'Urban Mobility & Transit',
       '/reports': 'Community Safety Reports',
       '/live-location': 'Live Location Sharing',
-      '/emergency-services': 'Nearby Emergency Services',
+      '/emergency-services': 'Emergency Help Hubs',
       '/contacts': 'Trusted Contacts',
-      '/journeys': 'Travel History & Check-ins',
-      '/notifications': 'Notifications & Alerts',
-      '/profile': 'Profile & Verification',
-      '/admin': 'Admin Safety Console',
+      '/journeys': 'Travel Check-ins',
+      '/notifications': 'Safety Alerts',
+      '/profile': 'Account & Verification',
+      '/admin': 'Safety Operations Console',
     };
     return titles[path] ?? 'SafeRoute';
   }
@@ -239,31 +251,64 @@ class _SafeRouteShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = authViewModel.user;
+    final palette = context.palette;
     final selectedIdx = _primaryRoutes.indexWhere((r) => r.$1 == currentPath);
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 820;
+        final wide = constraints.maxWidth >= 860;
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(_pageTitle(currentPath)),
+            title: Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: palette.safe.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: palette.safe),
+                  ),
+                  child: Icon(Icons.shield, size: 17, color: palette.safe),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    _pageTitle(currentPath),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
             actions: [
               IconButton(
-                tooltip: 'Live Location',
-                onPressed: () => context.go('/live-location'),
-                icon: const Icon(Icons.share_location),
+                tooltip: themeController.isDark
+                    ? 'Switch to Daylight Atlas theme'
+                    : 'Switch to Night Commute theme',
+                onPressed: themeController.toggle,
+                icon: Icon(
+                  themeController.isDark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                ),
               ),
               IconButton(
-                tooltip: 'Notifications',
+                tooltip: 'Live Location Sharing',
+                onPressed: () => context.go('/live-location'),
+                icon: const Icon(Icons.share_location_outlined),
+              ),
+              IconButton(
+                tooltip: 'Safety Alerts',
                 onPressed: () => context.go('/notifications'),
                 icon: const Icon(Icons.notifications_outlined),
               ),
               IconButton(
-                tooltip: 'Profile',
+                tooltip: 'Account & Profile',
                 onPressed: () => context.go('/profile'),
                 icon: const Icon(Icons.account_circle_outlined),
               ),
+              const SizedBox(width: 4),
             ],
           ),
           drawer: Drawer(
@@ -271,48 +316,171 @@ class _SafeRouteShell extends StatelessWidget {
               padding: EdgeInsets.zero,
               children: [
                 UserAccountsDrawerHeader(
-                  decoration: const BoxDecoration(color: SafeRouteColors.primaryNavy),
+                  decoration: BoxDecoration(color: palette.railBackground),
                   accountName: Text(user?.name ?? 'SafeRoute Commuter'),
                   accountEmail: Text(user?.email ?? ''),
-                  currentAccountPicture: const CircleAvatar(
-                    backgroundColor: SafeRouteColors.safeTeal,
-                    child: Icon(Icons.shield, color: Colors.white),
+                  currentAccountPicture: CircleAvatar(
+                    backgroundColor: palette.safe,
+                    child: const Icon(Icons.shield, color: Colors.white),
                   ),
                 ),
-                _DrawerLink('/', 'Safety Dashboard', Icons.dashboard_outlined, currentPath),
+                _DrawerLink('/', 'Safety Dashboard', Icons.shield_outlined, currentPath),
                 _DrawerLink('/sos', 'Emergency SOS', Icons.sos, currentPath),
                 _DrawerLink('/routes', 'Safe Route Navigation', Icons.alt_route, currentPath),
                 _DrawerLink('/live-location', 'Live Location Sharing', Icons.share_location, currentPath),
-                _DrawerLink('/mobility', 'Public Transport & Mobility', Icons.directions_transit, currentPath),
-                _DrawerLink('/emergency-services', 'Nearby Emergency Services', Icons.local_hospital, currentPath),
-                _DrawerLink('/reports', 'Community Safety Reports', Icons.report_problem_outlined, currentPath),
+                _DrawerLink('/mobility', 'Urban Mobility & Transit', Icons.directions_transit, currentPath),
+                _DrawerLink('/emergency-services', 'Emergency Help Hubs', Icons.local_hospital_outlined, currentPath),
+                _DrawerLink('/reports', 'Community Safety Reports', Icons.campaign_outlined, currentPath),
+                const Divider(),
                 _DrawerLink('/contacts', 'Trusted Contacts', Icons.group_outlined, currentPath),
                 _DrawerLink('/journeys', 'Travel History & Check-ins', Icons.fact_check_outlined, currentPath),
                 _DrawerLink('/notifications', 'Notifications & Alerts', Icons.notifications_outlined, currentPath),
-                _DrawerLink('/profile', 'Profile & Verification', Icons.person_outline, currentPath),
+                _DrawerLink('/profile', 'Account & Verification', Icons.person_outline, currentPath),
                 if (user?.isAdmin == true)
-                  _DrawerLink('/admin', 'Admin Management', Icons.admin_panel_settings, currentPath),
+                  _DrawerLink('/admin', 'Safety Operations Console', Icons.admin_panel_settings_outlined, currentPath),
               ],
             ),
           ),
           body: wide
               ? Row(
                   children: [
-                    NavigationRail(
-                      selectedIndex: selectedIdx >= 0 ? selectedIdx : null,
-                      onDestinationSelected: (idx) =>
-                          context.go(_primaryRoutes[idx].$1),
-                      labelType: NavigationRailLabelType.all,
-                      destinations: _primaryRoutes
-                          .map(
-                            (r) => NavigationRailDestination(
-                              icon: Icon(r.$3),
-                              label: Text(r.$2),
+                    SizedBox(
+                      width: 224,
+                      child: Material(
+                        color: palette.railBackground,
+                        child: Semantics(
+                          container: true,
+                          explicitChildNodes: true,
+                          child: Column(
+                            children: [
+                          const SizedBox(height: 12),
+                          Expanded(
+                            child: ListView(
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              children: [
+                                ..._primaryRoutes.map(
+                                  (r) => _RailItem(
+                                    path: r.$1,
+                                    label: r.$2,
+                                    icon: currentPath == r.$1 ? r.$4 : r.$3,
+                                    selected: currentPath == r.$1,
+                                    isSos: r.$1 == '/sos',
+                                    palette: palette,
+                                  ),
+                                ),
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 10),
+                                  child: Divider(color: Colors.white12),
+                                ),
+                                _RailItem(
+                                  path: '/live-location',
+                                  label: 'Live Location',
+                                  icon: Icons.share_location_outlined,
+                                  selected: currentPath == '/live-location',
+                                  palette: palette,
+                                ),
+                                _RailItem(
+                                  path: '/emergency-services',
+                                  label: 'Help Hubs',
+                                  icon: Icons.local_hospital_outlined,
+                                  selected: currentPath == '/emergency-services',
+                                  palette: palette,
+                                ),
+                                _RailItem(
+                                  path: '/contacts',
+                                  label: 'Trusted Contacts',
+                                  icon: Icons.group_outlined,
+                                  selected: currentPath == '/contacts',
+                                  palette: palette,
+                                ),
+                                _RailItem(
+                                  path: '/journeys',
+                                  label: 'Check-ins',
+                                  icon: Icons.fact_check_outlined,
+                                  selected: currentPath == '/journeys',
+                                  palette: palette,
+                                ),
+                                _RailItem(
+                                  path: '/notifications',
+                                  label: 'Alerts',
+                                  icon: Icons.notifications_outlined,
+                                  selected: currentPath == '/notifications',
+                                  palette: palette,
+                                ),
+                                if (user?.isAdmin == true)
+                                  _RailItem(
+                                    path: '/admin',
+                                    label: 'Admin Ops',
+                                    icon: Icons.admin_panel_settings_outlined,
+                                    selected: currentPath == '/admin',
+                                    palette: palette,
+                                  ),
+                              ],
                             ),
-                          )
-                          .toList(),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () => context.go('/profile'),
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 16,
+                                      backgroundColor: palette.safe,
+                                      child: Text(
+                                        (user?.name.isNotEmpty ?? false)
+                                            ? user!.name[0].toUpperCase()
+                                            : 'U',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            user?.name ?? 'Commuter',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          Text(
+                                            user?.role.toUpperCase() ?? 'USER',
+                                            style: const TextStyle(
+                                              color: Color(0xFF94A3B8),
+                                              fontSize: 10,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const VerticalDivider(width: 1),
+                      ),
+                    ),
                     Expanded(child: child),
                   ],
                 )
@@ -327,6 +495,7 @@ class _SafeRouteShell extends StatelessWidget {
                       .map(
                         (r) => NavigationDestination(
                           icon: Icon(r.$3),
+                          selectedIcon: Icon(r.$4),
                           label: r.$2,
                         ),
                       )
@@ -334,6 +503,73 @@ class _SafeRouteShell extends StatelessWidget {
                 ),
         );
       },
+    );
+  }
+}
+
+class _RailItem extends StatelessWidget {
+  const _RailItem({
+    required this.path,
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.palette,
+    this.isSos = false,
+  });
+
+  final String path;
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final SafeRoutePalette palette;
+  final bool isSos;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = selected
+        ? (isSos
+            ? SafeRouteColors.sosCrimson.withValues(alpha: 0.24)
+            : palette.safe.withValues(alpha: 0.22))
+        : Colors.transparent;
+    final fg = selected
+        ? Colors.white
+        : (isSos ? const Color(0xFFFCA5A5) : const Color(0xFFCBD5E1));
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => context.go(path),
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 19, color: fg),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

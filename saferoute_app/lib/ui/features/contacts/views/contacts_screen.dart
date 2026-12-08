@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/sort_bar.dart';
+import '../../../core/state_views.dart';
 import '../../../core/theme.dart';
 import '../view_models/contacts_view_model.dart';
 
@@ -14,7 +15,11 @@ class ContactsScreen extends StatefulWidget {
 
 class _ContactsScreenState extends State<ContactsScreen> {
   static const _sortOptions = [
-    SortOption(key: 'is_primary_emergency', label: 'Primary Contacts', defaultAscending: false),
+    SortOption(
+      key: 'is_primary_emergency',
+      label: 'Primary Contacts',
+      defaultAscending: false,
+    ),
     SortOption(key: 'name', label: 'Name (A–Z)', defaultAscending: true),
   ];
 
@@ -68,7 +73,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
             ),
             ElevatedButton(
               onPressed: () async {
-                if (nameCtrl.text.trim().isEmpty || phoneCtrl.text.trim().isEmpty) {
+                if (nameCtrl.text.trim().isEmpty ||
+                    phoneCtrl.text.trim().isEmpty) {
                   return;
                 }
                 await widget.viewModel.addContact(
@@ -89,6 +95,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
@@ -96,8 +103,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
         return Scaffold(
           floatingActionButton: FloatingActionButton.extended(
             onPressed: _addDialog,
-            backgroundColor: SafeRouteColors.primaryNavy,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
             icon: const Icon(Icons.person_add_alt_1),
             label: const Text('Add Contact'),
           ),
@@ -105,7 +112,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 880),
+                constraints: const BoxConstraints(maxWidth: 900),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -116,12 +123,18 @@ class _ContactsScreenState extends State<ContactsScreen> {
                       ascending: vm.ascending,
                       onSortChanged: vm.setSort,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     if (vm.isLoading)
-                      const Center(child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(),
-                      ))
+                      const SkeletonList(itemCount: 3, height: 112)
+                    else if (vm.contacts.isEmpty)
+                      EmptyStateView(
+                        icon: Icons.group_outlined,
+                        title: 'No trusted contacts added yet',
+                        message:
+                            'Add at least one emergency contact so one-tap SOS and live location sharing can alert someone you trust.',
+                        actionLabel: 'Add First Contact',
+                        onAction: _addDialog,
+                      )
                     else
                       ...vm.contacts.map(
                         (c) => Card(
@@ -134,27 +147,38 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                   children: [
                                     CircleAvatar(
                                       backgroundColor: c.isPrimaryEmergency
-                                          ? SafeRouteColors.sosCrimson.withValues(alpha: 0.14)
-                                          : SafeRouteColors.primaryNavy.withValues(alpha: 0.1),
+                                          ? palette.sosContainer
+                                          : palette.subtleSurface,
                                       child: Icon(
-                                        c.isPrimaryEmergency ? Icons.star : Icons.person,
+                                        c.isPrimaryEmergency
+                                            ? Icons.star
+                                            : Icons.person_outline,
                                         color: c.isPrimaryEmergency
-                                            ? SafeRouteColors.sosCrimson
-                                            : SafeRouteColors.primaryNavy,
+                                            ? palette.sos
+                                            : Theme.of(context)
+                                                .colorScheme
+                                                .primary,
                                       ),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             c.name,
-                                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                            style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
                                           Text(
                                             '${c.relationship} • ${c.phone}',
-                                            style: const TextStyle(color: SafeRouteColors.textMuted, fontSize: 13),
+                                            style: tabularNumericStyle.copyWith(
+                                              color: palette.mutedText,
+                                              fontSize: 13,
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -162,11 +186,14 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                     IconButton(
                                       tooltip: 'Remove contact',
                                       onPressed: () => vm.deleteContact(c.id),
-                                      icon: const Icon(Icons.delete_outline, color: SafeRouteColors.sosCrimson),
+                                      icon: Icon(
+                                        Icons.delete_outline,
+                                        color: palette.sos,
+                                      ),
                                     ),
                                   ],
                                 ),
-                                const Divider(),
+                                const Divider(height: 18),
                                 Wrap(
                                   spacing: 8,
                                   runSpacing: 6,
@@ -174,17 +201,26 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                     FilterChip(
                                       label: const Text('Primary SOS'),
                                       selected: c.isPrimaryEmergency,
-                                      onSelected: (v) => vm.togglePermissions(c, isPrimary: v),
+                                      onSelected: (v) => vm.togglePermissions(
+                                        c,
+                                        isPrimary: v,
+                                      ),
                                     ),
                                     FilterChip(
                                       label: const Text('Notify on SOS'),
                                       selected: c.notifyOnSos,
-                                      onSelected: (v) => vm.togglePermissions(c, notifySos: v),
+                                      onSelected: (v) => vm.togglePermissions(
+                                        c,
+                                        notifySos: v,
+                                      ),
                                     ),
                                     FilterChip(
                                       label: const Text('View Live Location'),
                                       selected: c.canViewLiveLocation,
-                                      onSelected: (v) => vm.togglePermissions(c, canViewLive: v),
+                                      onSelected: (v) => vm.togglePermissions(
+                                        c,
+                                        canViewLive: v,
+                                      ),
                                     ),
                                   ],
                                 ),

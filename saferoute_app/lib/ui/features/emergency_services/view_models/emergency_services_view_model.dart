@@ -30,7 +30,7 @@ class EmergencyServicesViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      final loc = await _locationService.getCurrentLocation();
+      final loc = _locationService.cachedLocation;
       _services = await _repository.fetchEmergencyServices(
         type: _type,
         openOnly: _openOnly,

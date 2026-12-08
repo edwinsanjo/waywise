@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/safety_map_canvas.dart';
 import '../../../core/sort_bar.dart';
+import '../../../core/state_views.dart';
 import '../../../core/theme.dart';
 import '../view_models/reports_view_model.dart';
 
@@ -15,9 +16,17 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen> {
   static const _sortOptions = [
-    SortOption(key: 'created_at', label: 'Newest First', defaultAscending: false),
+    SortOption(
+      key: 'created_at',
+      label: 'Newest First',
+      defaultAscending: false,
+    ),
     SortOption(key: 'severity', label: 'Severity', defaultAscending: false),
-    SortOption(key: 'upvotes', label: 'Most Confirmed', defaultAscending: false),
+    SortOption(
+      key: 'upvotes',
+      label: 'Most Confirmed',
+      defaultAscending: false,
+    ),
     SortOption(key: 'distance', label: 'Nearest', defaultAscending: true),
   ];
 
@@ -46,20 +55,37 @@ class _ReportsScreenState extends State<ReportsScreen> {
               children: [
                 TextField(
                   controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Incident Title'),
+                  decoration:
+                      const InputDecoration(labelText: 'Incident Title'),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: category,
                   decoration: const InputDecoration(labelText: 'Category'),
                   items: const [
-                    DropdownMenuItem(value: 'poor_lighting', child: Text('Poor Lighting')),
-                    DropdownMenuItem(value: 'harassment', child: Text('Harassment')),
-                    DropdownMenuItem(value: 'suspicious_activity', child: Text('Suspicious Activity')),
-                    DropdownMenuItem(value: 'road_hazard', child: Text('Road Hazard')),
-                    DropdownMenuItem(value: 'unsafe_area', child: Text('Unsafe Area')),
+                    DropdownMenuItem(
+                      value: 'poor_lighting',
+                      child: Text('Poor Lighting'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'harassment',
+                      child: Text('Harassment'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'suspicious_activity',
+                      child: Text('Suspicious Activity'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'road_hazard',
+                      child: Text('Road Hazard'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'unsafe_area',
+                      child: Text('Unsafe Area'),
+                    ),
                   ],
-                  onChanged: (v) => setModalState(() => category = v ?? category),
+                  onChanged: (v) =>
+                      setModalState(() => category = v ?? category),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
@@ -69,9 +95,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     DropdownMenuItem(value: 'low', child: Text('Low')),
                     DropdownMenuItem(value: 'medium', child: Text('Medium')),
                     DropdownMenuItem(value: 'high', child: Text('High')),
-                    DropdownMenuItem(value: 'critical', child: Text('Critical')),
+                    DropdownMenuItem(
+                      value: 'critical',
+                      child: Text('Critical'),
+                    ),
                   ],
-                  onChanged: (v) => setModalState(() => severity = v ?? severity),
+                  onChanged: (v) =>
+                      setModalState(() => severity = v ?? severity),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -88,8 +118,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: attachSamplePhoto,
-                  onChanged: (v) => setModalState(() => attachSamplePhoto = v ?? false),
-                  title: const Text('Attach street photo evidence', style: TextStyle(fontSize: 13)),
+                  onChanged: (v) =>
+                      setModalState(() => attachSamplePhoto = v ?? false),
+                  title: const Text(
+                    'Attach street photo evidence',
+                    style: TextStyle(fontSize: 13),
+                  ),
                 ),
               ],
             ),
@@ -101,7 +135,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
             ElevatedButton(
               onPressed: () async {
-                if (titleCtrl.text.trim().isEmpty || descCtrl.text.trim().isEmpty) {
+                if (titleCtrl.text.trim().isEmpty ||
+                    descCtrl.text.trim().isEmpty) {
                   return;
                 }
                 await widget.viewModel.submitReport(
@@ -110,7 +145,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   category: category,
                   severity: severity,
                   locationName: locCtrl.text.trim(),
-                  photoDataUrl: attachSamplePhoto ? 'evidence://street_photo_attached.jpg' : null,
+                  photoDataUrl: attachSamplePhoto
+                      ? 'evidence://street_photo_attached.jpg'
+                      : null,
                 );
                 if (ctx.mounted) Navigator.pop(ctx);
               },
@@ -122,20 +159,28 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Color _severityColor(String sev) {
+  (Color fg, Color bg, IconData icon) _severityBadge(
+    String sev,
+    SafeRoutePalette palette,
+  ) {
     switch (sev) {
       case 'critical':
       case 'high':
-        return SafeRouteColors.sosCrimson;
+        return (palette.sos, palette.sosContainer, Icons.error_outline);
       case 'medium':
-        return SafeRouteColors.cautionAmber;
+        return (
+          palette.caution,
+          palette.cautionContainer,
+          Icons.warning_amber_rounded,
+        );
       default:
-        return SafeRouteColors.safeTeal;
+        return (palette.safe, palette.safeContainer, Icons.info_outline);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
@@ -143,8 +188,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
         return Scaffold(
           floatingActionButton: FloatingActionButton.extended(
             onPressed: _openCreateDialog,
-            backgroundColor: SafeRouteColors.primaryNavy,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
             icon: const Icon(Icons.add_alert),
             label: const Text('Report Incident'),
           ),
@@ -152,7 +197,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 960),
+                constraints: const BoxConstraints(maxWidth: 980),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -160,7 +205,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       routes: const [],
                       reports: vm.reports,
                       services: const [],
-                      height: 190,
+                      height: 205,
                     ),
                     const SizedBox(height: 12),
                     Wrap(
@@ -187,26 +232,46 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       selectedKey: vm.sortBy,
                       ascending: vm.ascending,
                       onSortChanged: vm.setSort,
-                      trailing: DropdownButton<String>(
-                        value: vm.status,
-                        underline: const SizedBox.shrink(),
-                        items: const [
-                          DropdownMenuItem(value: 'all', child: Text('All Status')),
-                          DropdownMenuItem(value: 'verified', child: Text('Verified')),
-                          DropdownMenuItem(value: 'pending', child: Text('Pending')),
-                        ],
-                        onChanged: (v) => vm.setStatus(v ?? 'all'),
+                      trailing: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: vm.status,
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'all',
+                              child: Text('All Status'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'verified',
+                              child: Text('Verified'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'pending',
+                              child: Text('Pending'),
+                            ),
+                          ],
+                          onChanged: (v) => vm.setStatus(v ?? 'all'),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     if (vm.isLoading)
-                      const Center(child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(),
-                      ))
+                      const SkeletonList(itemCount: 3, height: 140)
+                    else if (vm.reports.isEmpty)
+                      EmptyStateView(
+                        icon: Icons.campaign_outlined,
+                        title: 'No safety reports match your filters',
+                        message:
+                            'Clear category or status filters to inspect community hazard reports.',
+                        actionLabel: 'Reset Filters',
+                        onAction: () {
+                          vm.setCategory('all');
+                          vm.setStatus('all');
+                        },
+                      )
                     else
-                      ...vm.reports.map(
-                        (r) => Card(
+                      ...vm.reports.map((r) {
+                        final badge = _severityBadge(r.severity, palette);
+                        return Card(
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Column(
@@ -215,61 +280,102 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                 Row(
                                   children: [
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 5,
+                                      ),
                                       decoration: BoxDecoration(
-                                        color: _severityColor(r.severity).withValues(alpha: 0.12),
+                                        color: badge.$2,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
-                                      child: Text(
-                                        r.severity.toUpperCase(),
-                                        style: TextStyle(
-                                          color: _severityColor(r.severity),
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 11,
-                                        ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            badge.$3,
+                                            size: 14,
+                                            color: badge.$1,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            r.severity.toUpperCase(),
+                                            style: TextStyle(
+                                              color: badge.$1,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    Chip(label: Text(r.status.toUpperCase(), style: const TextStyle(fontSize: 11))),
+                                    Chip(
+                                      label: Text(
+                                        r.status.toUpperCase(),
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
+                                    ),
                                     const Spacer(),
-                                    Text('${r.distanceKm} km away', style: const TextStyle(fontSize: 12, color: SafeRouteColors.textMuted)),
+                                    Text(
+                                      '${r.distanceKm} km away',
+                                      style: tabularNumericStyle.copyWith(
+                                        fontSize: 12,
+                                        color: palette.mutedText,
+                                      ),
+                                    ),
                                   ],
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 10),
                                 Text(
                                   r.title,
-                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   '${r.locationName} • Reported by ${r.reporterName}',
-                                  style: const TextStyle(fontSize: 12, color: SafeRouteColors.textMuted),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: palette.mutedText,
+                                  ),
                                 ),
                                 const SizedBox(height: 6),
                                 Text(r.description),
                                 const SizedBox(height: 10),
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     if (r.photoDataUrl != null)
                                       const Chip(
-                                        avatar: Icon(Icons.photo_camera, size: 14),
+                                        avatar: Icon(
+                                          Icons.photo_camera,
+                                          size: 14,
+                                        ),
                                         label: Text('Photo Evidence'),
                                       )
                                     else
                                       const SizedBox.shrink(),
                                     OutlinedButton.icon(
                                       onPressed: () => vm.upvote(r.id),
-                                      icon: const Icon(Icons.thumb_up_alt_outlined, size: 16),
-                                      label: Text('Confirm (${r.upvotes})'),
+                                      icon: const Icon(
+                                        Icons.thumb_up_alt_outlined,
+                                        size: 16,
+                                      ),
+                                      label: Text(
+                                        'Confirm (${r.upvotes})',
+                                        style: tabularNumericStyle,
+                                      ),
                                     ),
                                   ],
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ),
+                        );
+                      }),
                   ],
                 ),
               ),

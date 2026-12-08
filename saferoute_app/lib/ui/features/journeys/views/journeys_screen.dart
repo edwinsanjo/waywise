@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/sort_bar.dart';
+import '../../../core/state_views.dart';
 import '../../../core/theme.dart';
 import '../view_models/journeys_view_model.dart';
 
@@ -14,9 +15,17 @@ class JourneysScreen extends StatefulWidget {
 
 class _JourneysScreenState extends State<JourneysScreen> {
   static const _sortOptions = [
-    SortOption(key: 'started_at', label: 'Most Recent', defaultAscending: false),
+    SortOption(
+      key: 'started_at',
+      label: 'Most Recent',
+      defaultAscending: false,
+    ),
     SortOption(key: 'status', label: 'Alert Status', defaultAscending: false),
-    SortOption(key: 'safety_score', label: 'Safety Score', defaultAscending: false),
+    SortOption(
+      key: 'safety_score',
+      label: 'Safety Score',
+      defaultAscending: false,
+    ),
     SortOption(key: 'distance_km', label: 'Distance', defaultAscending: true),
   ];
 
@@ -27,7 +36,8 @@ class _JourneysScreenState extends State<JourneysScreen> {
   }
 
   Future<void> _startJourneyDialog() async {
-    final originCtrl = TextEditingController(text: 'Indiranagar Metro Station');
+    final originCtrl =
+        TextEditingController(text: 'Indiranagar Metro Station');
     final destCtrl = TextEditingController(text: 'Home Apartment Gate');
     int expectedMins = 25;
 
@@ -41,7 +51,8 @@ class _JourneysScreenState extends State<JourneysScreen> {
             children: [
               TextField(
                 controller: originCtrl,
-                decoration: const InputDecoration(labelText: 'Starting Point'),
+                decoration:
+                    const InputDecoration(labelText: 'Starting Point'),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -56,7 +67,8 @@ class _JourneysScreenState extends State<JourneysScreen> {
                 max: 90,
                 divisions: 8,
                 label: '$expectedMins min',
-                onChanged: (v) => setModalState(() => expectedMins = v.round()),
+                onChanged: (v) =>
+                    setModalState(() => expectedMins = v.round()),
               ),
             ],
           ),
@@ -85,6 +97,7 @@ class _JourneysScreenState extends State<JourneysScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
@@ -92,8 +105,8 @@ class _JourneysScreenState extends State<JourneysScreen> {
         return Scaffold(
           floatingActionButton: FloatingActionButton.extended(
             onPressed: _startJourneyDialog,
-            backgroundColor: SafeRouteColors.primaryNavy,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
             icon: const Icon(Icons.add_road),
             label: const Text('New Journey'),
           ),
@@ -101,12 +114,13 @@ class _JourneysScreenState extends State<JourneysScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 920),
+                constraints: const BoxConstraints(maxWidth: 940),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Wrap(
                       spacing: 8,
+                      runSpacing: 8,
                       children: [
                         ('all', 'All Journeys'),
                         ('active', 'Active'),
@@ -128,15 +142,32 @@ class _JourneysScreenState extends State<JourneysScreen> {
                       ascending: vm.ascending,
                       onSortChanged: vm.setSort,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     if (vm.isLoading)
-                      const Center(child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(),
-                      ))
+                      const SkeletonList(itemCount: 3, height: 118)
+                    else if (vm.journeys.isEmpty)
+                      EmptyStateView(
+                        icon: Icons.fact_check_outlined,
+                        title: 'No journeys match this status',
+                        message:
+                            'Start a tracked journey or switch status back to All Journeys.',
+                        actionLabel: 'Show All Journeys',
+                        onAction: () => vm.setStatus('all'),
+                      )
                     else
-                      ...vm.journeys.map(
-                        (j) => Card(
+                      ...vm.journeys.map((j) {
+                        final statusColor = j.status == 'checked_in'
+                            ? palette.safe
+                            : j.status == 'missed'
+                                ? palette.sos
+                                : palette.caution;
+                        final statusBg = j.status == 'checked_in'
+                            ? palette.safeContainer
+                            : j.status == 'missed'
+                                ? palette.sosContainer
+                                : palette.cautionContainer;
+
+                        return Card(
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Column(
@@ -144,48 +175,81 @@ class _JourneysScreenState extends State<JourneysScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    Chip(
-                                      backgroundColor: j.status == 'checked_in'
-                                          ? SafeRouteColors.safeGreen.withValues(alpha: 0.14)
-                                          : j.status == 'missed'
-                                              ? SafeRouteColors.sosCrimson.withValues(alpha: 0.14)
-                                              : SafeRouteColors.safeTeal.withValues(alpha: 0.14),
-                                      label: Text(
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: statusBg,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
                                         j.status.toUpperCase(),
-                                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+                                        style: TextStyle(
+                                          color: statusColor,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 11,
+                                        ),
                                       ),
                                     ),
                                     const Spacer(),
-                                    Text('${j.distanceKm} km • Safety ${j.safetyScore}/100'),
+                                    Text(
+                                      '${j.distanceKm} km • Safety ${j.safetyScore}/100',
+                                      style: tabularNumericStyle.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                      ),
+                                    ),
                                   ],
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 10),
                                 Text(
                                   '${j.origin} → ${j.destination}',
-                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   '${j.routeName} (${j.transportMode})',
-                                  style: const TextStyle(color: SafeRouteColors.textMuted, fontSize: 13),
+                                  style: TextStyle(
+                                    color: palette.mutedText,
+                                    fontSize: 13,
+                                  ),
                                 ),
                                 if (j.status == 'active') ...[
                                   const SizedBox(height: 12),
                                   Wrap(
                                     spacing: 10,
+                                    runSpacing: 8,
                                     children: [
                                       ElevatedButton.icon(
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: SafeRouteColors.safeGreen,
+                                          backgroundColor:
+                                              SafeRouteColors.safeGreen,
+                                          foregroundColor: Colors.white,
                                         ),
                                         onPressed: () => vm.checkIn(j.id),
-                                        icon: const Icon(Icons.check_circle_outline, size: 18),
-                                        label: const Text('Confirm Safe Arrival'),
+                                        icon: const Icon(
+                                          Icons.check_circle_outline,
+                                          size: 18,
+                                        ),
+                                        label: const Text(
+                                          'Confirm Safe Arrival',
+                                        ),
                                       ),
                                       OutlinedButton.icon(
-                                        onPressed: () => vm.simulateMissed(j.id),
-                                        icon: const Icon(Icons.notification_important_outlined, size: 18),
-                                        label: const Text('Test Missed Check-in'),
+                                        onPressed: () =>
+                                            vm.simulateMissed(j.id),
+                                        icon: const Icon(
+                                          Icons.notification_important_outlined,
+                                          size: 18,
+                                        ),
+                                        label: const Text(
+                                          'Test Missed Check-in',
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -193,8 +257,8 @@ class _JourneysScreenState extends State<JourneysScreen> {
                               ],
                             ),
                           ),
-                        ),
-                      ),
+                        );
+                      }),
                   ],
                 ),
               ),

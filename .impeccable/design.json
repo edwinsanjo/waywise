@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T11:15:00Z",
+  "title": "Design System: SafeRoute",
+  "extensions": {
+    "colorMeta": {
+      "primary-navy": {
+        "role": "primary",
+        "displayName": "Deep Slate Navy",
+        "canonical": "#0e1b2e",
+        "tonalRamp": ["#070e18", "#0e1b2e", "#172c4a", "#26446b", "#476b94", "#7b9bb8", "#b4cae0", "#e6eef6"]
+      },
+      "safe-teal": {
+        "role": "secondary",
+        "displayName": "Safe Corridor Teal",
+        "canonical": "#0d9488",
+        "tonalRamp": ["#042f2e", "#084c49", "#0b6e67", "#0d9488", "#14b8a6", "#2dd4bf", "#99f6e4", "#e6f6f4"]
+      },
+      "sos-crimson": {
+        "role": "error",
+        "displayName": "SOS Crimson",
+        "canonical": "#dc2626",
+        "tonalRamp": ["#450a0a", "#7f1d1d", "#b91c1c", "#dc2626", "#ef4444", "#f87171", "#fca5a5", "#fee2e2"]
+      },
+      "daylight-canvas": {
+        "role": "neutral",
+        "displayName": "Daylight Alabaster",
+        "canonical": "#f5f6f3",
+        "tonalRamp": ["#1e293b", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#dde3ea", "#f5f6f3", "#ffffff"]
+      }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Dashboard greeting, SOS header, auth thesis." },
+      "title": { "displayName": "Title", "purpose": "Section headers, route titles, facility names." },
+      "body": { "displayName": "Body", "purpose": "Caution notes, incident descriptions, guidance." },
+      "label": { "displayName": "Label", "purpose": "Status chips, sort controls, tabular telemetry." }
+    },
+    "shadows": [
+      {
+        "name": "flat-hairline",
+        "value": "0 0 0 1px #dde3ea",
+        "purpose": "Flat atlas surfaces separated by 1px hairline borders instead of elevation shadows."
+      }
+    ],
+    "motion": [
+      {
+        "name": "gps-pulse",
+        "value": "1800ms ease-in-out infinite alternate",
+        "purpose": "Subtle ambient GPS and hazard ring pulse on SafetyMapCanvas."
+      },
+      {
+        "name": "skeleton-breathe",
+        "value": "1100ms ease-in-out infinite alternate",
+        "purpose": "Tonal loading skeleton shimmer while fetching routes, transit, or reports."
+      }
+    ],
+    "breakpoints": [
+      { "name": "compact", "value": "< 860px (Bottom NavigationBar + Drawer)" },
+      { "name": "expanded", "value": ">= 860px (224px Midnight Rail + Multi-Pane Content)" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "48px minimum height primary action button with 12px radius.",
+      "html": "<button class=\"ds-btn-primary\">Compare Routes</button>",
+      "css": ".ds-btn-primary { background: #0e1b2e; color: #ffffff; height: 48px; padding: 0 18px; border-radius: 12px; font-weight: 700; font-size: 14px; border: none; cursor: pointer; } .ds-btn-primary:hover { background: #172c4a; }"
+    },
+    {
+      "name": "SOS Trigger Button",
+      "kind": "button",
+      "refersTo": "button-sos",
+      "description": "High-contrast 54px emergency SOS action button.",
+      "html": "<button class=\"ds-btn-sos\">ONE-TAP SOS</button>",
+      "css": ".ds-btn-sos { background: #dc2626; color: #ffffff; height: 54px; padding: 0 20px; border-radius: 12px; font-weight: 800; font-size: 14px; letter-spacing: 0.03em; border: none; cursor: pointer; } .ds-btn-sos:hover { background: #b91c1c; }"
+    },
+    {
+      "name": "SortFilterBar",
+      "kind": "custom",
+      "refersTo": "card-surface",
+      "description": "Consistent sort field selector + Asc/Desc toggle across Routes, Transit, Services, Reports, Contacts, and Journeys.",
+      "html": "<div class=\"ds-sort-bar\"><span class=\"ds-sort-label\">Sort Routes</span><select class=\"ds-sort-select\"><option>Safety Score</option><option>Fastest Time</option></select><button class=\"ds-sort-dir\">Desc</button></div>",
+      "css": ".ds-sort-bar { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; } .ds-sort-label { font-size: 13px; font-weight: 700; color: #0f172a; } .ds-sort-select, .ds-sort-dir { height: 40px; padding: 0 12px; background: #eceff3; border: 1px solid #dde3ea; border-radius: 10px; font-size: 13px; font-weight: 600; color: #0f172a; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Cartographic City Atlas & Civic Transit Wayfinding",
+    "overview": "SafeRoute treats personal safety and urban mobility as calm, decisive infrastructure rather than an alarmist panic tool. Its visual language pairs daylight alabaster surfaces (#f5f6f3) and hairline structural borders (#dde3ea) with a committed deep-slate navigation rail (#101d30), plus a high-contrast Night Commute dark theme (#0a111c / #131f31) for dusk and nocturnal travel.",
+    "keyCharacteristics": [
+      "Adaptive Material 3 shell (NavigationRail on expanded screens >= 860px, 5-item NavigationBar on compact mobile screens).",
+      "Strict semantic state encoding where emerald teal, amber, and crimson signal safety status, caution, and SOS emergencies.",
+      "Tabular numeric alignment (tabular-nums) across safety scores, arrival ETAs, distances, fares, and GPS coordinates.",
+      "Signature Corridor Telemetry Strip and interactive Cartographic Safety Map Canvas."
+    ],
+    "rules": [
+      { "name": "The State-Signal Rule", "body": "Saturated crimson, amber, and teal appear only on meaningful safety states, active tracking indicators, and route telemetry—never as ambient page decoration.", "section": "colors" },
+      { "name": "The Tabular Sort Rule", "body": "Every sortable metric uses tabular figures so columns align cleanly when toggling sort fields or Asc/Desc order.", "section": "typography" },
+      { "name": "The Flat-Atlas Rule", "body": "Cards sit flush with 1px hairline borders instead of ambient shadows; selected routes and active SOS alerts elevate via 2px semantic border emphasis.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use context.palette semantic tokens (safe, caution, sos, mutedText, hairline) so every screen adapts cleanly between Daylight Atlas and Night Commute themes.",
+      "Do pair every color-coded severity or status badge with an explicit label or icon.",
+      "Do keep 48dp minimum touch targets and tabularNumericStyle on all sorted metrics."
+    ],
+    "donts": [
+      "Don't nest cards inside cards or place one-sided accent bars on rounded containers.",
+      "Don't add decorative kickers/eyebrows above section headings or drop raw centered spinners over list content.",
+      "Don't claim any route is guaranteed safe—always preserve the non-guarantee safety disclaimer."
+    ]
+  }
+}

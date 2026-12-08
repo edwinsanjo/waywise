@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/sort_bar.dart';
+import '../../../core/state_views.dart';
 import '../../../core/theme.dart';
 import '../view_models/mobility_view_model.dart';
 
@@ -16,10 +17,26 @@ class _MobilityScreenState extends State<MobilityScreen> {
   final _searchCtrl = TextEditingController();
 
   static const _sortOptions = [
-    SortOption(key: 'eta_minutes', label: 'Soonest Arrival', defaultAscending: true),
-    SortOption(key: 'fare_estimate', label: 'Lowest Fare', defaultAscending: true),
-    SortOption(key: 'distance_km', label: 'Nearest Stop', defaultAscending: true),
-    SortOption(key: 'safety_rating', label: 'Safety Rating', defaultAscending: false),
+    SortOption(
+      key: 'eta_minutes',
+      label: 'Soonest Arrival',
+      defaultAscending: true,
+    ),
+    SortOption(
+      key: 'fare_estimate',
+      label: 'Lowest Fare',
+      defaultAscending: true,
+    ),
+    SortOption(
+      key: 'distance_km',
+      label: 'Nearest Stop',
+      defaultAscending: true,
+    ),
+    SortOption(
+      key: 'safety_rating',
+      label: 'Safety Rating',
+      defaultAscending: false,
+    ),
   ];
 
   @override
@@ -49,6 +66,7 @@ class _MobilityScreenState extends State<MobilityScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
@@ -57,7 +75,7 @@ class _MobilityScreenState extends State<MobilityScreen> {
           padding: const EdgeInsets.all(16),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
+              constraints: const BoxConstraints(maxWidth: 980),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -66,14 +84,26 @@ class _MobilityScreenState extends State<MobilityScreen> {
                     decoration: InputDecoration(
                       labelText: 'Search bus route, metro station, or stop',
                       prefixIcon: const Icon(Icons.search),
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.arrow_forward),
-                        onPressed: () => vm.setSearch(_searchCtrl.text.trim()),
-                      ),
+                      suffixIcon: _searchCtrl.text.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.clear),
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                vm.setSearch('');
+                              },
+                            )
+                          : IconButton(
+                              tooltip: 'Search transit',
+                              icon: const Icon(Icons.arrow_forward),
+                              onPressed: () =>
+                                  vm.setSearch(_searchCtrl.text.trim()),
+                            ),
                     ),
+                    onChanged: (_) => setState(() {}),
                     onSubmitted: (v) => vm.setSearch(v.trim()),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -93,24 +123,27 @@ class _MobilityScreenState extends State<MobilityScreen> {
                   ),
                   const SizedBox(height: 10),
                   SortFilterBar(
-                    label: 'Sort Transport',
+                    label: 'Sort Transit',
                     options: _sortOptions,
                     selectedKey: vm.sortBy,
                     ascending: vm.ascending,
                     onSortChanged: vm.setSort,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   if (vm.isLoading)
-                    const Center(child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator(),
-                    ))
+                    const SkeletonList(itemCount: 3, height: 120)
                   else if (vm.options.isEmpty)
-                    const Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text('No transport options match your filters.'),
-                      ),
+                    EmptyStateView(
+                      icon: Icons.directions_transit_outlined,
+                      title: 'No transit options match these filters',
+                      message:
+                          'Try switching back to All Modes or clearing your stop search.',
+                      actionLabel: 'Reset Filters',
+                      onAction: () {
+                        _searchCtrl.clear();
+                        vm.setSearch('');
+                        vm.setMode('all');
+                      },
                     )
                   else
                     ...vm.options.map(
@@ -122,18 +155,25 @@ class _MobilityScreenState extends State<MobilityScreen> {
                             children: [
                               Row(
                                 children: [
-                                  CircleAvatar(
-                                    backgroundColor:
-                                        SafeRouteColors.primaryNavy.withValues(alpha: 0.1),
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: palette.subtleSurface,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
                                     child: Icon(
                                       _modeIcon(opt.mode),
-                                      color: SafeRouteColors.primaryNavy,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           opt.name,
@@ -144,9 +184,9 @@ class _MobilityScreenState extends State<MobilityScreen> {
                                         ),
                                         Text(
                                           '${opt.lineOrRoute} • ${opt.stopName}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 13,
-                                            color: SafeRouteColors.textMuted,
+                                            color: palette.mutedText,
                                           ),
                                         ),
                                       ],
@@ -157,37 +197,53 @@ class _MobilityScreenState extends State<MobilityScreen> {
                                     children: [
                                       Text(
                                         '₹${opt.fareEstimate.toStringAsFixed(0)}',
-                                        style: const TextStyle(
-                                          fontSize: 17,
+                                        style: tabularNumericStyle.copyWith(
+                                          fontSize: 18,
                                           fontWeight: FontWeight.w800,
-                                          color: SafeRouteColors.primaryNavy,
                                         ),
                                       ),
                                       Text(
                                         'ETA ${opt.etaMinutes} min',
-                                        style: const TextStyle(
+                                        style: tabularNumericStyle.copyWith(
                                           fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: SafeRouteColors.safeTeal,
+                                          fontWeight: FontWeight.w700,
+                                          color: palette.safe,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 12),
                               Wrap(
                                 spacing: 8,
                                 runSpacing: 6,
                                 children: [
-                                  Chip(label: Text('${opt.distanceKm} km away')),
-                                  Chip(label: Text('Safety ${opt.safetyRating} ★')),
-                                  Chip(label: Text('Hours: ${opt.operatingHours}')),
+                                  Chip(
+                                    label: Text(
+                                      '${opt.distanceKm} km walk',
+                                      style: tabularNumericStyle,
+                                    ),
+                                  ),
+                                  Chip(
+                                    label: Text(
+                                      'Safety ${opt.safetyRating} ★',
+                                      style: tabularNumericStyle,
+                                    ),
+                                  ),
+                                  Chip(
+                                    label: Text('Hours: ${opt.operatingHours}'),
+                                  ),
                                   ...opt.nextArrivals.map(
                                     (a) => Chip(
-                                      backgroundColor:
-                                          SafeRouteColors.safeTeal.withValues(alpha: 0.12),
-                                      label: Text('Next: $a'),
+                                      backgroundColor: palette.safeContainer,
+                                      label: Text(
+                                        'Next: $a',
+                                        style: tabularNumericStyle.copyWith(
+                                          color: palette.safe,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],

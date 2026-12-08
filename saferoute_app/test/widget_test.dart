@@ -150,9 +150,12 @@ void main() {
     final vm = SafeRouteViewModel(repository: repo);
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SafeRouteScreen(viewModel: vm),
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          home: Scaffold(
+            body: SafeRouteScreen(viewModel: vm),
+          ),
         ),
       ),
     );
@@ -172,7 +175,7 @@ void main() {
     );
   });
 
-  testWidgets('LoginScreen shows login/signup toggle and demo accounts',
+  testWidgets('LoginScreen shows clean production login and signup toggle',
       (WidgetTester tester) async {
     final repo = SafeRouteRepository(
       apiClient: ApiClient(
@@ -189,11 +192,43 @@ void main() {
     );
 
     expect(find.text('SafeRoute'), findsOneWidget);
-    expect(find.text('Commuter Demo'), findsOneWidget);
-    expect(find.text('Admin Demo'), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Commuter Demo'), findsNothing);
+    expect(find.text('Admin Demo'), findsNothing);
 
     await tester.tap(find.text('Sign Up'));
     await tester.pump();
     expect(find.text('Create SafeRoute Account'), findsOneWidget);
+  });
+
+  testWidgets('LoginScreen renders split atlas layout on 1440x900 desktop',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = SafeRouteRepository(
+      apiClient: ApiClient(
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+        initialBaseUrl: 'http://localhost:3000',
+      ),
+    );
+    final authVm = AuthViewModel(repository: repo);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoginScreen(authViewModel: authVm),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('SafeRoute'), findsOneWidget);
+    expect(find.text('SafeRoute Access'), findsOneWidget);
+    expect(
+      find.text(
+        'Safer urban journeys, sorted by lighting, activity, and live alerts.',
+      ),
+      findsOneWidget,
+    );
   });
 }

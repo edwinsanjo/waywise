@@ -13,7 +13,7 @@ class DashboardViewModel extends ChangeNotifier {
   final LocationService _locationService;
 
   DashboardSnapshot? _snapshot;
-  GeoPoint? _currentLocation;
+  GeoPoint _currentLocation = LocationService.defaultPoint;
   bool _isLoading = false;
   String? _error;
 
@@ -27,17 +27,18 @@ class DashboardViewModel extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final results = await Future.wait([
-        _repository.fetchDashboard(),
-        _locationService.getCurrentLocation(),
-      ]);
-      _snapshot = results[0] as DashboardSnapshot;
-      _currentLocation = results[1] as GeoPoint;
+      _snapshot = await _repository.fetchDashboard();
     } catch (e) {
       _error = e.toString();
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+
+    // Resolve live GPS without blocking initial dashboard rendering.
+    _locationService.getCurrentLocation().then((loc) {
+      _currentLocation = loc;
+      notifyListeners();
+    });
   }
 }

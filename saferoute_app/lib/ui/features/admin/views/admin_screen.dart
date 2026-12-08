@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/state_views.dart';
 import '../../../core/theme.dart';
 import '../view_models/admin_view_model.dart';
 
@@ -28,7 +29,7 @@ class _AdminScreenState extends State<AdminScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) => AlertDialog(
-          title: const Text('Add Emergency Service'),
+          title: const Text('Add Emergency Service Hub'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -41,10 +42,16 @@ class _AdminScreenState extends State<AdminScreen> {
                 initialValue: type,
                 decoration: const InputDecoration(labelText: 'Service Type'),
                 items: const [
-                  DropdownMenuItem(value: 'police', child: Text('Police Station')),
+                  DropdownMenuItem(
+                    value: 'police',
+                    child: Text('Police Station'),
+                  ),
                   DropdownMenuItem(value: 'hospital', child: Text('Hospital')),
                   DropdownMenuItem(value: 'pharmacy', child: Text('Pharmacy')),
-                  DropdownMenuItem(value: 'assistance', child: Text('Assistance Centre')),
+                  DropdownMenuItem(
+                    value: 'assistance',
+                    child: Text('Assistance Centre'),
+                  ),
                 ],
                 onChanged: (v) => setModalState(() => type = v ?? type),
               ),
@@ -86,20 +93,33 @@ class _AdminScreenState extends State<AdminScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
         final vm = widget.viewModel;
         if (vm.isLoading) {
-          return const Center(child: CircularProgressIndicator());
+          return const SingleChildScrollView(
+            padding: EdgeInsets.all(16),
+            child: Center(
+              child: SizedBox(
+                width: 1040,
+                child: SkeletonList(itemCount: 3, height: 110),
+              ),
+            ),
+          );
         }
         if (vm.error != null) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(
-                'Admin access required.\nSign in with admin@saferoute.app / AdminSafe@123.\n(${vm.error})',
-                textAlign: TextAlign.center,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: ErrorStateBanner(
+                  message:
+                      'Admin access required (admin@saferoute.app / AdminSafe@123). ${vm.error}',
+                  onRetry: vm.load,
+                ),
               ),
             ),
           );
@@ -114,18 +134,47 @@ class _AdminScreenState extends State<AdminScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      _MetricCard('Registered Users', '${m['totalUsers'] ?? 0}', Icons.people),
-                      _MetricCard('Active SOS Alerts', '${m['activeSos'] ?? 0}', Icons.sos, color: SafeRouteColors.sosCrimson),
-                      _MetricCard('Pending Reports', '${m['pendingReports'] ?? 0}', Icons.pending_actions, color: SafeRouteColors.cautionAmber),
-                      _MetricCard('Verified Reports', '${m['verifiedReports'] ?? 0}', Icons.verified, color: SafeRouteColors.safeGreen),
-                      _MetricCard('Emergency Hubs', '${m['emergencyServicesCount'] ?? 0}', Icons.local_hospital),
-                    ],
+                  // Single unified operational summary strip (avoids scattered metric cards)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Wrap(
+                        spacing: 24,
+                        runSpacing: 14,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          _OpsStat(
+                            'Registered Users',
+                            '${m['totalUsers'] ?? 0}',
+                            Icons.people_outline,
+                          ),
+                          _OpsStat(
+                            'Active SOS',
+                            '${m['activeSos'] ?? 0}',
+                            Icons.sos,
+                            color: palette.sos,
+                          ),
+                          _OpsStat(
+                            'Pending Reports',
+                            '${m['pendingReports'] ?? 0}',
+                            Icons.pending_actions_outlined,
+                            color: palette.caution,
+                          ),
+                          _OpsStat(
+                            'Verified Reports',
+                            '${m['verifiedReports'] ?? 0}',
+                            Icons.verified_outlined,
+                            color: palette.safe,
+                          ),
+                          _OpsStat(
+                            'Help Hubs',
+                            '${m['emergencyServicesCount'] ?? 0}',
+                            Icons.local_hospital_outlined,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 14),
                   Align(
                     alignment: Alignment.centerRight,
                     child: ElevatedButton.icon(
@@ -143,28 +192,43 @@ class _AdminScreenState extends State<AdminScreen> {
                         children: [
                           const Text(
                             'Community Safety Report Moderation',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          const SizedBox(height: 8),
+                          const Divider(height: 20),
                           ...vm.reports.map(
                             (r) => ListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: Text('${r.title} (${r.status.toUpperCase()})'),
-                              subtitle: Text('${r.locationName} • ${r.severity} • by ${r.reporterName}'),
+                              title: Text(
+                                '${r.title} (${r.status.toUpperCase()})',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${r.locationName} • ${r.severity} • by ${r.reporterName}',
+                                style: TextStyle(color: palette.mutedText),
+                              ),
                               trailing: Wrap(
-                                spacing: 6,
+                                spacing: 8,
                                 children: [
                                   if (r.status != 'verified')
                                     ElevatedButton(
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: SafeRouteColors.safeGreen,
+                                        backgroundColor:
+                                            SafeRouteColors.safeGreen,
+                                        foregroundColor: Colors.white,
                                       ),
-                                      onPressed: () => vm.moderateReport(r.id, 'verified'),
+                                      onPressed: () =>
+                                          vm.moderateReport(r.id, 'verified'),
                                       child: const Text('Verify'),
                                     ),
                                   if (r.status != 'dismissed')
                                     OutlinedButton(
-                                      onPressed: () => vm.moderateReport(r.id, 'dismissed'),
+                                      onPressed: () =>
+                                          vm.moderateReport(r.id, 'dismissed'),
                                       child: const Text('Dismiss'),
                                     ),
                                 ],
@@ -175,7 +239,6 @@ class _AdminScreenState extends State<AdminScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -184,15 +247,21 @@ class _AdminScreenState extends State<AdminScreen> {
                         children: [
                           const Text(
                             'Registered Users & Activity Monitor',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          const SizedBox(height: 8),
+                          const Divider(height: 20),
                           ...vm.users.map(
                             (u) => ListTile(
                               contentPadding: EdgeInsets.zero,
                               leading: const Icon(Icons.person_outline),
                               title: Text('${u.name} (${u.role})'),
-                              subtitle: Text('${u.email} • ${u.phone} • ${u.homeArea}'),
+                              subtitle: Text(
+                                '${u.email} • ${u.phone} • ${u.homeArea}',
+                                style: TextStyle(color: palette.mutedText),
+                              ),
                               trailing: Chip(
                                 label: Text(
                                   u.phoneVerified ? 'Verified' : 'Unverified',
@@ -215,46 +284,41 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 }
 
-class _MetricCard extends StatelessWidget {
-  const _MetricCard(
-    this.label,
-    this.value,
-    this.icon, {
-    this.color = SafeRouteColors.primaryNavy,
-  });
+class _OpsStat extends StatelessWidget {
+  const _OpsStat(this.label, this.value, this.icon, {this.color});
 
   final String label;
   final String value;
   final IconData icon;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 190,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Icon(icon, color: color, size: 28),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      value,
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color),
-                    ),
-                    Text(label, style: const TextStyle(fontSize: 12, color: SafeRouteColors.textMuted)),
-                  ],
-                ),
+    final palette = context.palette;
+    final fg = color ?? Theme.of(context).colorScheme.primary;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: fg, size: 22),
+        const SizedBox(width: 10),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: tabularNumericStyle.copyWith(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: fg,
               ),
-            ],
-          ),
+            ),
+            Text(
+              label,
+              style: TextStyle(fontSize: 12, color: palette.mutedText),
+            ),
+          ],
         ),
-      ),
+      ],
     );
   }
 }

@@ -30,7 +30,7 @@ class ReportsViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      final loc = await _locationService.getCurrentLocation();
+      final loc = _locationService.cachedLocation;
       _reports = await _repository.fetchReports(
         category: _category,
         status: _status,

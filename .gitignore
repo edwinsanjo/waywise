@@ -4,6 +4,11 @@ backend/saferoute.db-shm
 backend/saferoute.db-wal
 backend/node_modules/
 
+# Impeccable runtime scratch captures
+.impeccable/review/
+.impeccable/questions/
+.impeccable/mocks/
+
 # OS / Editor
 .DS_Store
 Thumbs.db

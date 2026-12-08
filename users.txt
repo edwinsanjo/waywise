@@ -1,0 +1,17 @@
+SafeRoute Account Credentials
+===========================
+
+1. Commuter Account (Standard User)
+   Email:    ananya@saferoute.app
+   Phone:    +91 98765 43210
+   Password: SafeRoute@123
+   Role:     user
+
+2. Safety Operations Administrator
+   Email:    admin@saferoute.app
+   Phone:    +91 98111 22334
+   Password: AdminSafe@123
+   Role:     admin
+
+Verification Note:
+- Any 4-6 digit code (e.g. 123456) can be used for Email / Phone verification in the Profile screen.
