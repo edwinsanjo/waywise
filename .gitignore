@@ -1,0 +1,10 @@
+# Backend runtime artifacts
+backend/saferoute.db
+backend/saferoute.db-shm
+backend/saferoute.db-wal
+backend/node_modules/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
