@@ -5,23 +5,23 @@ FROM base AS dev
 ENV NODE_ENV=development
 ENV PORT=3001
 ENV HOSTNAME=0.0.0.0
-COPY package.json ./
+COPY package.json package-lock.json ./
 COPY packages ./packages
 COPY web/package.json ./web/package.json
 COPY mobile/package.json ./mobile/package.json
-RUN npm install --workspaces --include-workspace-root
+RUN npm ci --workspaces --include-workspace-root
 COPY web ./web
 EXPOSE 3001
 CMD ["npm", "--workspace=web", "run", "dev"]
 
 FROM base AS builder
-ENV NODE_ENV=production
-COPY package.json ./
+COPY package.json package-lock.json ./
 COPY packages ./packages
 COPY web/package.json ./web/package.json
 COPY mobile/package.json ./mobile/package.json
-RUN npm install --workspaces --include-workspace-root
+RUN npm ci --workspaces --include-workspace-root
 COPY web ./web
+ENV NODE_ENV=production
 RUN npm --workspace=web run build
 
 FROM node:24-alpine AS prod
