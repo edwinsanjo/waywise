@@ -174,7 +174,7 @@ test('SafeRoute API covers all 12 modules and sorting options', async (t) => {
 
   const adminOverview = await api(baseUrl, '/api/admin/overview', { token: adminToken });
   assert.equal(adminOverview.status, 200);
-  assert.ok(adminOverview.json.metrics.totalUsers >= 3);
+  assert.ok(adminOverview.json.metrics.totalUsers >= 2);
 
   const verifyReport = await api(baseUrl, `/api/admin/reports/${repCreate.json.report.id}/status`, {
     method: 'PATCH',

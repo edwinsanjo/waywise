@@ -47,11 +47,10 @@ npm run dev:web
 npm run dev:mobile
 ```
 
-## Demo Accounts
+## Accounts
 
 - **Admin (Next.js Web Console):** `admin@saferoute.app` / `AdminSafe@123`
-- **Commuter (React Native Android App):** `ananya@saferoute.app` / `SafeRoute@123`
-- **Demo Live Share Token:** `SR-LIVE-8924` (viewable at `http://localhost:3001/track/SR-LIVE-8924`)
+- **Commuters (React Native Android App):** Register a new account in the app.
 
 ## Verification Commands
 

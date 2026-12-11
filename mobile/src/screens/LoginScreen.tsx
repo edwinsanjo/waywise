@@ -27,9 +27,9 @@ export function LoginScreen() {
 
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('ananya@saferoute.app');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('SafeRoute@123');
+  const [password, setPassword] = useState('');
   const [homeArea, setHomeArea] = useState<string>(DEFAULT_CORRIDOR.label);
   const [ecName, setEcName] = useState('');
   const [ecPhone, setEcPhone] = useState('');

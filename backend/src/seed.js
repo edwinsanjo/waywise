@@ -6,27 +6,12 @@ export function seedDatabase(db) {
 
   const now = new Date();
   const minutesAgo = (m) => new Date(now.getTime() - m * 60000).toISOString();
-  const minutesFromNow = (m) => new Date(now.getTime() + m * 60000).toISOString();
 
-  // Users (Commuter + Admin)
+  // Admin User
   const insertUser = db.prepare(`
     INSERT INTO users (name, email, phone, password_hash, role, email_verified, phone_verified, home_area, emergency_note, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-
-  const userRes = insertUser.run(
-    'Ananya Sharma',
-    'ananya@saferoute.app',
-    '+91 98765 43210',
-    hashPassword('SafeRoute@123'),
-    'user',
-    1,
-    1,
-    'Indiranagar Metro Corridor',
-    'Asthma inhaler in left backpack pocket. Prefer well-lit main avenues.',
-    minutesAgo(1440 * 14)
-  );
-  const commuterId = Number(userRes.lastInsertRowid);
 
   const adminRes = insertUser.run(
     'Vikram Nair (Safety Ops)',
@@ -46,16 +31,6 @@ export function seedDatabase(db) {
     INSERT INTO admins (user_id, department, permissions_level, created_at)
     VALUES (?, ?, ?, ?)
   `).run(adminId, 'Urban Mobility & Civic Safety', 'super_admin', minutesAgo(1440 * 30));
-
-  // Trusted Contacts
-  const insertContact = db.prepare(`
-    INSERT INTO trusted_contacts (user_id, name, phone, relationship, is_primary_emergency, can_view_live_location, notify_on_sos, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  insertContact.run(commuterId, 'Meera Sharma', '+91 98450 11223', 'Mother', 1, 1, 1, minutesAgo(1440 * 10));
-  insertContact.run(commuterId, 'Rohan Verma', '+91 99001 44556', 'Colleague', 1, 1, 1, minutesAgo(1440 * 8));
-  insertContact.run(commuterId, 'Priya Menon', '+91 97412 88990', 'Flatmate', 0, 1, 1, minutesAgo(1440 * 6));
-  insertContact.run(commuterId, 'Campus Security Desk', '+91 80 2293 2400', 'Security', 0, 0, 1, minutesAgo(1440 * 5));
 
   // Safe Routes (Multiple alternatives between urban hubs for route comparison & sorting)
   const insertRoute = db.prepare(`
@@ -264,8 +239,8 @@ export function seedDatabase(db) {
   `);
 
   insertReport.run(
-    commuterId,
-    'Ananya Sharma',
+    adminId,
+    'Civic Commuter',
     'poor_lighting',
     'high',
     'Broken streetlights near Canal Footbridge',
@@ -294,7 +269,7 @@ export function seedDatabase(db) {
     minutesAgo(320)
   );
   insertReport.run(
-    commuterId,
+    adminId,
     'Kavya R.',
     'suspicious_activity',
     'critical',
@@ -309,7 +284,7 @@ export function seedDatabase(db) {
     minutesAgo(55)
   );
   insertReport.run(
-    commuterId,
+    adminId,
     'Sneha K.',
     'harassment',
     'high',
@@ -322,129 +297,5 @@ export function seedDatabase(db) {
     'pending',
     9,
     minutesAgo(25)
-  );
-
-  // Travel History & Check-ins
-  const insertJourney = db.prepare(`
-    INSERT INTO journeys (user_id, origin, destination, route_name, transport_mode, status, distance_km, safety_score, started_at, expected_arrival_at, checked_in_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  insertJourney.run(
-    commuterId,
-    'Indiranagar Metro Station',
-    'Tech Park Campus Gate 2',
-    '100 Feet Road Main Illuminated Corridor',
-    'Walk + Metro Feeder',
-    'active',
-    4.6,
-    92,
-    minutesAgo(12),
-    minutesFromNow(18),
-    null
-  );
-  insertJourney.run(
-    commuterId,
-    'Tech Park Campus Gate 2',
-    'Indiranagar Metro Station',
-    'CMH Road + Metro Feeder Boulevard',
-    'AC Feeder Bus',
-    'checked_in',
-    5.1,
-    87,
-    minutesAgo(1440 + 40),
-    minutesAgo(1440 + 15),
-    minutesAgo(1440 + 17)
-  );
-  insertJourney.run(
-    commuterId,
-    'Central University Gate',
-    'City Railway Terminal',
-    'MG Boulevard Patrol & Transit Spine',
-    'Metro',
-    'checked_in',
-    6.2,
-    94,
-    minutesAgo(1440 * 3 + 30),
-    minutesAgo(1440 * 3 + 5),
-    minutesAgo(1440 * 3 + 6)
-  );
-  insertJourney.run(
-    commuterId,
-    'MG Road Plaza',
-    'Indiranagar 12th Main',
-    'Inner Residential Cross Shortcut',
-    'Auto-Rickshaw',
-    'missed',
-    3.9,
-    62,
-    minutesAgo(1440 * 5 + 60),
-    minutesAgo(1440 * 5 + 35),
-    null
-  );
-
-  // Active Live Share demo session
-  db.prepare(`
-    INSERT INTO live_shares (user_id, share_token, is_active, duration_minutes, destination_name, progress_percent, current_lat, current_lng, shared_with_json, started_at, expires_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    commuterId,
-    'SR-LIVE-8924',
-    1,
-    45,
-    'Tech Park Campus Gate 2',
-    38,
-    12.9742,
-    77.6412,
-    JSON.stringify(['Meera Sharma', 'Rohan Verma']),
-    minutesAgo(12),
-    minutesFromNow(33)
-  );
-
-  // Location History breadcrumb points
-  const insertLoc = db.prepare(`
-    INSERT INTO location_history (user_id, journey_id, share_id, latitude, longitude, speed_kmh, recorded_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `);
-  insertLoc.run(commuterId, 1, 1, 12.9784, 77.6408, 4.8, minutesAgo(12));
-  insertLoc.run(commuterId, 1, 1, 12.9765, 77.6410, 5.1, minutesAgo(6));
-  insertLoc.run(commuterId, 1, 1, 12.9742, 77.6412, 4.9, minutesAgo(1));
-
-  // Notifications
-  const insertNotif = db.prepare(`
-    INSERT INTO notifications (user_id, type, title, body, is_read, created_at)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `);
-  insertNotif.run(
-    commuterId,
-    'safety_alert',
-    'Verified Hazard 0.9 km Ahead',
-    'Broken streetlights reported near Canal Footbridge. SafeRoute recommends 100ft Rd Illuminated Corridor.',
-    0,
-    minutesAgo(18)
-  );
-  insertNotif.run(
-    commuterId,
-    'checkin_reminder',
-    'Active Journey Check-in Due in 18 min',
-    'Remember to tap "Safe Arrival Check-in" when you reach Tech Park Campus Gate 2.',
-    0,
-    minutesAgo(5)
-  );
-  insertNotif.run(
-    commuterId,
-    'transport',
-    'Purple Line Metro Running On Time',
-    'Next train arrives at Indiranagar Metro Station in 4 minutes. Women-reserved coach at Platform 1 front.',
-    1,
-    minutesAgo(35)
-  );
-  insertNotif.run(
-    commuterId,
-    'community',
-    'Your Safety Report Was Verified',
-    'Moderators verified your report: "Broken streetlights near Canal Footbridge".',
-    1,
-    minutesAgo(110)
   );
 }

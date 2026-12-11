@@ -10,7 +10,7 @@ import { useAdminContext } from '@/components/AdminContext';
 export default function TrackLandingPage() {
   const router = useRouter();
   const { mode, palette, toggleTheme } = useAdminContext();
-  const [token, setToken] = useState('SR-LIVE-8924');
+  const [token, setToken] = useState('');
 
   const handleTrack = (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,24 +132,6 @@ export default function TrackLandingPage() {
               />
             </div>
           </form>
-
-          <div
-            className="mt-6 pt-4 flex items-center justify-between text-xs"
-            style={{
-              borderTop: `1px solid ${palette.hairline}`,
-              color: palette.mutedText,
-            }}
-          >
-            <span>Demo active session</span>
-            <Link
-              href="/track/SR-LIVE-8924"
-              className="inline-flex items-center gap-1 font-mono font-bold hover:underline"
-              style={{ color: palette.safe }}
-            >
-              <span>SR-LIVE-8924</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
         </div>
       </main>
     </div>

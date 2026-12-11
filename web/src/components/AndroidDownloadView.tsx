@@ -216,7 +216,7 @@ export function AndroidDownloadView({ metadata }: { metadata: ApkMetadata }) {
               )}
 
               <Link
-                href="/track/SR-LIVE-8924"
+                href="/track"
                 className="inline-flex items-center gap-2 h-12 px-5 rounded-lg text-sm font-semibold"
                 style={{
                   backgroundColor: palette.surface,
@@ -224,7 +224,7 @@ export function AndroidDownloadView({ metadata }: { metadata: ApkMetadata }) {
                   color: palette.text,
                 }}
               >
-                <span>Inspect Live Share</span>
+                <span>Open Live Tracker</span>
                 <ArrowRight className="w-4 h-4" style={{ color: palette.safe }} />
               </Link>
             </div>
@@ -380,10 +380,10 @@ export function AndroidDownloadView({ metadata }: { metadata: ApkMetadata }) {
                 </div>
                 <div>
                   <div className="font-mono text-[10px]" style={{ color: palette.mutedText }}>
-                    DEMO COMMUTER
+                    PACKAGE ID
                   </div>
                   <div className="font-mono font-semibold truncate">
-                    ananya@saferoute.app
+                    {metadata.packageName}
                   </div>
                 </div>
               </div>
@@ -449,7 +449,7 @@ export function AndroidDownloadView({ metadata }: { metadata: ApkMetadata }) {
                   <span className="font-mono font-bold" style={{ color: palette.safe }}>
                     3.
                   </span>{' '}
-                  Sign in with <code>ananya@saferoute.app</code> / <code>SafeRoute@123</code> or register.
+                  Create a commuter account or sign in to start navigating.
                 </li>
               </ol>
             </div>

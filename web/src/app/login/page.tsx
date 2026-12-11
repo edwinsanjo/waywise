@@ -10,7 +10,7 @@ import { useAdminContext } from '@/components/AdminContext';
 export default function LoginPage() {
   const router = useRouter();
   const { user, mode, palette, login } = useAdminContext();
-  const [email, setEmail] = useState('admin@saferoute.app');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -133,7 +133,7 @@ export default function LoginPage() {
           style={{ borderTop: '1px solid #3a506b' }}
         >
           <span className="font-mono text-[#8da2bd] tabular-nums">
-            DEMO ADMIN · admin@saferoute.app
+            SAFEROUTE OPS · HTTPS
           </span>
           <div className="flex items-center gap-5">
             <Link
@@ -237,10 +237,10 @@ export default function LoginPage() {
           >
             <span>Trusted contact link?</span>
             <Link
-              href="/track/SR-LIVE-8924"
+              href="/track"
               className="font-mono font-semibold text-[#5bc0be] hover:underline"
             >
-              SR-LIVE-8924 →
+              Live Share Tracker →
             </Link>
           </div>
         </div>
