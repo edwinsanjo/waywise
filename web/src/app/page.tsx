@@ -18,7 +18,6 @@ import {
   SafetyMapCanvas,
   StateBanner,
   StatStrip,
-  SurfaceCard,
 } from '@saferoute/ui';
 import { useAdminContext } from '@/components/AdminContext';
 import { AdminShell } from '@/components/AdminShell';
@@ -92,25 +91,25 @@ export default function AdminOverviewPage() {
 
   return (
     <AdminShell
-      title="Safety Operations Console"
-      subtitle="Live city telemetry, active SOS incidents, and community hazard moderation"
+      title="Operations Overview"
+      subtitle="Live city corridor telemetry, SOS dispatch, and hazard verification"
       actions={
         <button
           type="button"
           onClick={loadData}
-          className="h-10 px-3 rounded-xl flex items-center gap-2 text-xs font-bold cursor-pointer"
+          className="h-9 px-3 rounded-lg flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
           style={{
-            backgroundColor: palette.subtleSurface,
+            backgroundColor: palette.canvas,
             border: `1px solid ${palette.hairline}`,
             color: palette.text,
           }}
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Refresh</span>
+          <RefreshCw className="w-3.5 h-3.5" style={{ color: palette.safe }} />
+          <span className="hidden sm:inline">Sync</span>
         </button>
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         {error ? (
           <StateBanner
             kind="error"
@@ -122,20 +121,25 @@ export default function AdminOverviewPage() {
         ) : null}
 
         {loading && !overview ? (
-          <SurfaceCard mode={mode}>
-            <div className="text-sm" style={{ color: palette.mutedText }}>
-              Loading Safety Operations metrics…
-            </div>
-          </SurfaceCard>
+          <div
+            className="p-4 rounded-xl font-mono text-xs"
+            style={{
+              backgroundColor: palette.surface,
+              border: `1px solid ${palette.hairline}`,
+              color: palette.mutedText,
+            }}
+          >
+            LOADING TELEMETRY…
+          </div>
         ) : null}
 
         {m ? (
           <StatStrip
             mode={mode}
             items={[
-              { label: 'Registered Users', value: m.totalUsers },
+              { label: 'Users', value: m.totalUsers },
               {
-                label: 'Active SOS Alerts',
+                label: 'Active SOS',
                 value: m.activeSos,
                 tone: m.activeSos > 0 ? 'sos' : 'safe',
               },
@@ -144,58 +148,67 @@ export default function AdminOverviewPage() {
                 value: m.pendingReports,
                 tone: m.pendingReports > 0 ? 'caution' : 'safe',
               },
-              {
-                label: 'Verified Hazards',
-                value: m.verifiedReports,
-                tone: 'safe',
-              },
-              { label: 'Active Journeys', value: m.activeJourneys, tone: 'info' },
+              { label: 'Verified Hazards', value: m.verifiedReports, tone: 'safe' },
+              { label: 'Active Trips', value: m.activeJourneys, tone: 'info' },
               {
                 label: 'Missed Check-ins',
                 value: m.missedJourneys,
                 tone: m.missedJourneys > 0 ? 'sos' : 'neutral',
               },
-              { label: 'Emergency Hubs', value: m.emergencyServicesCount },
-              { label: 'Total SOS Logged', value: m.totalSos },
+              { label: 'Help Hubs', value: m.emergencyServicesCount },
             ]}
           />
         ) : null}
 
-        {/* Urban Safety Map + Active SOS */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <SurfaceCard mode={mode}>
-            <div className="flex items-center justify-between mb-3">
+        {/* Asymmetric Split: 7-col Map + 5-col Live SOS Dispatch */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <section
+            className="lg:col-span-7 rounded-xl p-5 flex flex-col gap-3"
+            style={{
+              backgroundColor: palette.surface,
+              border: `1px solid ${palette.hairline}`,
+            }}
+          >
+            <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold">Urban Corridor Telemetry</h2>
+                <h2 className="font-display text-base font-bold">
+                  Corridor Telemetry Map
+                </h2>
                 <p className="text-xs" style={{ color: palette.mutedText }}>
-                  Verified & pending hazard reports overlaid with emergency help hubs
+                  Hazard reports and 24/7 emergency hubs across monitored corridors
                 </p>
               </div>
               <Link
                 href="/hubs"
-                className="text-xs font-bold hover:underline"
+                className="font-mono text-xs font-semibold hover:underline"
                 style={{ color: palette.safe }}
               >
-                Manage Hubs →
+                HUBS →
               </Link>
             </div>
             <SafetyMapCanvas
               reports={overview?.reports ?? []}
               services={services}
-              height={265}
+              height={280}
             />
-          </SurfaceCard>
+          </section>
 
-          <SurfaceCard mode={mode}>
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h2 className="text-base font-bold">Emergency SOS Dispatch Feed</h2>
-                <p className="text-xs" style={{ color: palette.mutedText }}>
-                  Real-time SOS triggers from mobile commuters
-                </p>
-              </div>
+          <section
+            className="lg:col-span-5 rounded-xl p-5 flex flex-col gap-3"
+            style={{
+              backgroundColor: palette.surface,
+              border: `1px solid ${palette.hairline}`,
+            }}
+          >
+            <div
+              className="pb-2.5 flex items-center justify-between"
+              style={{ borderBottom: `1px solid ${palette.hairline}` }}
+            >
+              <h2 className="font-display text-base font-bold">
+                SOS Dispatch Feed
+              </h2>
               <SafetyBadge
-                label={`${m?.activeSos ?? 0} Active`}
+                label={`${m?.activeSos ?? 0} ACTIVE`}
                 tone={(m?.activeSos ?? 0) > 0 ? 'sos' : 'safe'}
                 mode={mode}
                 compact
@@ -205,25 +218,20 @@ export default function AdminOverviewPage() {
             {overview && overview.sosAlerts.length === 0 ? (
               <StateBanner
                 kind="empty"
-                title="No SOS alerts recorded"
-                message="Emergency SOS triggers from SafeRoute mobile users will appear here immediately."
+                title="No active SOS alerts"
+                message="Emergency SOS triggers from mobile commuters appear here in real time."
                 mode={mode}
               />
             ) : (
-              <div className="flex flex-col gap-3 max-h-[265px] overflow-y-auto pr-1">
+              <div
+                className="flex flex-col divide-y max-h-[280px] overflow-y-auto pr-1"
+                style={{ borderColor: palette.hairline }}
+              >
                 {overview?.sosAlerts.map((alert) => (
                   <div
                     key={alert.id}
-                    className="p-3.5 rounded-xl flex flex-col gap-2"
-                    style={{
-                      backgroundColor:
-                        alert.status === 'active'
-                          ? palette.sosContainer
-                          : palette.subtleSurface,
-                      border: `1px solid ${
-                        alert.status === 'active' ? palette.sos : palette.hairline
-                      }`,
-                    }}
+                    className="py-3 first:pt-0 last:pb-0 flex flex-col gap-2"
+                    style={{ borderColor: palette.hairline }}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-sm">
@@ -236,26 +244,22 @@ export default function AdminOverviewPage() {
                         compact
                       />
                     </div>
-                    <p className="text-xs">{alert.message}</p>
+                    <p className="text-xs leading-relaxed">{alert.message}</p>
                     <div
-                      className="text-xs tabular-nums flex flex-wrap gap-x-3 gap-y-1"
+                      className="font-mono text-[11px] tabular-nums flex flex-wrap gap-x-3 gap-y-1"
                       style={{ color: palette.mutedText }}
                     >
                       <span>{alert.address}</span>
                       <span>
-                        GPS {alert.latitude.toFixed(4)}, {alert.longitude.toFixed(4)}
+                        {alert.latitude.toFixed(4)}, {alert.longitude.toFixed(4)}
                       </span>
-                      {alert.user_phone ? <span>{alert.user_phone}</span> : null}
                       <span>{formatRelativeTime(alert.triggered_at)}</span>
                     </div>
-
                     {alert.status === 'active' ? (
                       <div className="flex flex-wrap gap-2 pt-1">
                         <ActionButton
                           label={
-                            busyId === `sos-${alert.id}`
-                              ? 'Updating…'
-                              : 'Mark Resolved'
+                            busyId === `sos-${alert.id}` ? 'Updating…' : 'Resolve'
                           }
                           variant="safe"
                           compact
@@ -264,7 +268,7 @@ export default function AdminOverviewPage() {
                           onPress={() => handleResolveSos(alert.id, 'resolved')}
                         />
                         <ActionButton
-                          label="Close False Alarm"
+                          label="False Alarm"
                           variant="outline"
                           compact
                           mode={mode}
@@ -277,40 +281,54 @@ export default function AdminOverviewPage() {
                 ))}
               </div>
             )}
-          </SurfaceCard>
+          </section>
         </div>
 
-        {/* Pending Moderation Queue */}
-        <SurfaceCard mode={mode}>
-          <div className="flex items-center justify-between mb-3">
+        {/* Ruled Moderation Ledger */}
+        <section
+          className="rounded-xl p-5"
+          style={{
+            backgroundColor: palette.surface,
+            border: `1px solid ${palette.hairline}`,
+          }}
+        >
+          <div
+            className="pb-3 mb-2 flex items-center justify-between"
+            style={{ borderBottom: `1px solid ${palette.hairline}` }}
+          >
             <div>
-              <h2 className="text-base font-bold">Pending Moderation Queue</h2>
+              <h2 className="font-display text-base font-bold">
+                Pending Moderation Queue
+              </h2>
               <p className="text-xs" style={{ color: palette.mutedText }}>
-                Review commuter-submitted hazard reports before publishing to route safety scores
+                Verify hazard reports before they impact route safety scoring
               </p>
             </div>
             <Link
               href="/reports"
-              className="text-xs font-bold hover:underline"
+              className="font-mono text-xs font-semibold hover:underline"
               style={{ color: palette.safe }}
             >
-              View All Reports ({overview?.reports.length ?? 0}) →
+              ALL REPORTS ({overview?.reports.length ?? 0}) →
             </Link>
           </div>
 
           {pendingReports.length === 0 ? (
-            <StateBanner
-              kind="empty"
-              title="All reports reviewed"
-              message="There are currently no pending community hazard reports awaiting verification."
-              mode={mode}
-            />
+            <div className="pt-2">
+              <StateBanner
+                kind="empty"
+                title="Queue clear"
+                message="All submitted community hazard reports have been reviewed."
+                mode={mode}
+              />
+            </div>
           ) : (
-            <div className="flex flex-col divide-y" style={{ borderColor: palette.hairline }}>
+            <div className="divide-y" style={{ borderColor: palette.hairline }}>
               {pendingReports.map((rep) => (
                 <div
                   key={rep.id}
                   className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  style={{ borderColor: palette.hairline }}
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -335,10 +353,10 @@ export default function AdminOverviewPage() {
                       {rep.description}
                     </p>
                     <div
-                      className="text-xs tabular-nums"
+                      className="font-mono text-[11px] tabular-nums"
                       style={{ color: palette.mutedText }}
                     >
-                      {rep.location_name} • Reported by {rep.reporter_name} •{' '}
+                      {rep.location_name} · {rep.reporter_name} ·{' '}
                       {formatRelativeTime(rep.created_at)}
                     </div>
                   </div>
@@ -364,7 +382,7 @@ export default function AdminOverviewPage() {
               ))}
             </div>
           )}
-        </SurfaceCard>
+        </section>
       </div>
     </AdminShell>
   );

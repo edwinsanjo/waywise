@@ -1,6 +1,5 @@
 import React from 'react';
 import { getPalette, type SemanticTone, type ThemeMode } from '@saferoute/shared';
-import { SurfaceCard } from './SurfaceCard';
 
 export interface StatItem {
   label: string;
@@ -13,7 +12,7 @@ export interface StatStripProps {
   mode?: ThemeMode;
 }
 
-export function StatStrip({ items, mode = 'light' }: StatStripProps) {
+export function StatStrip({ items, mode = 'dark' }: StatStripProps) {
   const palette = getPalette(mode);
 
   const toneColor = (tone?: SemanticTone) => {
@@ -27,38 +26,57 @@ export function StatStrip({ items, mode = 'light' }: StatStripProps) {
       case 'info':
         return palette.info;
       default:
-        return palette.primary;
+        return palette.text;
     }
   };
 
   return (
-    <SurfaceCard mode={mode} padding={16}>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
-          gap: 16,
-        }}
-      >
-        {items.map((item) => (
-          <div key={item.label} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span
-              style={{
-                fontSize: 22,
-                fontWeight: 800,
-                lineHeight: 1.15,
-                fontVariantNumeric: 'tabular-nums',
-                color: toneColor(item.tone),
-              }}
-            >
-              {item.value}
-            </span>
-            <span style={{ fontSize: 12, color: palette.mutedText, fontWeight: 600 }}>
-              {item.label}
-            </span>
-          </div>
-        ))}
-      </div>
-    </SurfaceCard>
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+        backgroundColor: palette.surface,
+        border: `1px solid ${palette.hairline}`,
+        borderRadius: 12,
+        overflow: 'hidden',
+      }}
+    >
+      {items.map((item, idx) => (
+        <div
+          key={item.label}
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            padding: '14px 16px',
+            borderLeft: idx > 0 ? `1px solid ${palette.hairline}` : undefined,
+            borderTop: `1px solid transparent`,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 11,
+              color: palette.mutedText,
+              fontWeight: 600,
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+            }}
+          >
+            {item.label}
+          </span>
+          <span
+            style={{
+              fontSize: 22,
+              fontWeight: 700,
+              lineHeight: 1.15,
+              fontVariantNumeric: 'tabular-nums',
+              color: toneColor(item.tone),
+            }}
+          >
+            {item.value}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }

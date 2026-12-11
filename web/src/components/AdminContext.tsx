@@ -17,7 +17,7 @@ import {
 } from '@saferoute/shared';
 
 const TOKEN_STORAGE_KEY = 'saferoute_admin_token';
-const THEME_STORAGE_KEY = 'saferoute_web_theme';
+const THEME_STORAGE_KEY = 'saferoute_web_theme_v2';
 
 interface AdminContextValue {
   user: SafeUser | null;
@@ -37,7 +37,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SafeUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
-  const [mode, setMode] = useState<ThemeMode>('light');
+  const [mode, setMode] = useState<ThemeMode>('dark');
 
   const api = useMemo(
     () =>

@@ -16,8 +16,8 @@ export function SortFilterBar({
   selectedKey,
   ascending,
   onSortChanged,
-  label = 'Sort by',
-  mode = 'light',
+  label = 'Sort',
+  mode = 'dark',
   trailing,
 }: SortFilterBarProps) {
   const palette = getPalette(mode);
@@ -29,23 +29,21 @@ export function SortFilterBar({
         flexWrap: 'wrap',
         alignItems: 'center',
         gap: 10,
-        padding: '10px 12px',
-        borderRadius: 14,
+        padding: '10px 14px',
+        borderRadius: 10,
         backgroundColor: palette.surface,
         border: `1px solid ${palette.hairline}`,
       }}
     >
       <span
         style={{
-          fontSize: 13,
+          fontSize: 11.5,
           fontWeight: 700,
-          color: palette.text,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
+          textTransform: 'uppercase',
+          letterSpacing: '0.06em',
+          color: palette.mutedText,
         }}
       >
-        <span style={{ color: palette.safe }}>⇅</span>
         {label}
       </span>
 
@@ -58,11 +56,11 @@ export function SortFilterBar({
           onSortChanged(nextKey, match?.defaultAscending ?? true);
         }}
         style={{
-          height: 40,
-          padding: '0 12px',
-          borderRadius: 10,
+          height: 38,
+          padding: '0 10px',
+          borderRadius: 8,
           border: `1px solid ${palette.hairline}`,
-          backgroundColor: palette.subtleSurface,
+          backgroundColor: palette.canvas,
           color: palette.text,
           fontSize: 13,
           fontWeight: 600,
@@ -80,19 +78,20 @@ export function SortFilterBar({
         type="button"
         onClick={() => onSortChanged(selectedKey, !ascending)}
         style={{
-          height: 40,
-          minWidth: 74,
+          height: 38,
+          minWidth: 72,
           padding: '0 12px',
-          borderRadius: 10,
+          borderRadius: 8,
           border: `1px solid ${palette.hairline}`,
-          backgroundColor: palette.subtleSurface,
+          backgroundColor: palette.canvas,
           color: palette.text,
           fontSize: 12,
           fontWeight: 700,
+          fontVariantNumeric: 'tabular-nums',
           cursor: 'pointer',
         }}
       >
-        {ascending ? '↑ Asc' : '↓ Desc'}
+        {ascending ? 'ASC ↑' : 'DESC ↓'}
       </button>
 
       {trailing ? <div style={{ marginLeft: 'auto' }}>{trailing}</div> : null}

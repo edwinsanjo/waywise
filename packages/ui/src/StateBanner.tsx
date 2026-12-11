@@ -17,7 +17,7 @@ export function StateBanner({
   message,
   actionLabel,
   onAction,
-  mode = 'light',
+  mode = 'dark',
 }: StateBannerProps) {
   const palette = getPalette(mode);
   const isError = kind === 'error';
@@ -31,9 +31,9 @@ export function StateBanner({
         alignItems: isError ? 'center' : 'flex-start',
         justifyContent: 'space-between',
         gap: 12,
-        padding: 16,
-        borderRadius: 14,
-        backgroundColor: isError ? palette.sosContainer : palette.surface,
+        padding: '14px 16px',
+        borderRadius: 10,
+        backgroundColor: isError ? palette.sosContainer : palette.subtleSurface,
         border: `1px solid ${isError ? palette.sos : palette.hairline}`,
         color: palette.text,
       }}
@@ -43,8 +43,8 @@ export function StateBanner({
           <div
             style={{
               fontWeight: 700,
-              fontSize: 15,
-              marginBottom: 4,
+              fontSize: 14,
+              marginBottom: 2,
               color: isError ? palette.sos : palette.text,
             }}
           >
@@ -53,7 +53,7 @@ export function StateBanner({
         ) : null}
         <div
           style={{
-            fontSize: 14,
+            fontSize: 13,
             color: isError ? palette.sos : palette.mutedText,
             lineHeight: 1.45,
           }}

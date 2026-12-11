@@ -3,13 +3,13 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Radio, Shield } from 'lucide-react';
-import { ActionButton, SurfaceCard } from '@saferoute/ui';
+import { ArrowRight, Moon, Radio, Shield, Smartphone, Sun } from 'lucide-react';
+import { ActionButton } from '@saferoute/ui';
 import { useAdminContext } from '@/components/AdminContext';
 
 export default function TrackLandingPage() {
   const router = useRouter();
-  const { mode, palette } = useAdminContext();
+  const { mode, palette, toggleTheme } = useAdminContext();
   const [token, setToken] = useState('SR-LIVE-8924');
 
   const handleTrack = (e: React.FormEvent) => {
@@ -22,69 +22,136 @@ export default function TrackLandingPage() {
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center p-6"
+      className="min-h-screen flex flex-col"
       style={{ backgroundColor: palette.canvas, color: palette.text }}
     >
-      <div className="w-full max-w-lg flex flex-col gap-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div
-              className="w-9 h-9 rounded-lg flex items-center justify-center"
-              style={{
-                backgroundColor: palette.safeContainer,
-                border: `1px solid ${palette.safe}`,
-              }}
-            >
-              <Shield className="w-5 h-5" style={{ color: palette.safe }} />
-            </div>
-            <div>
-              <div className="font-extrabold text-base">SafeRoute Live Tracker</div>
-              <div className="text-xs" style={{ color: palette.mutedText }}>
-                Trusted Contact Journey View
-              </div>
-            </div>
-          </div>
-          <Link
-            href="/login"
-            className="text-xs font-bold hover:underline"
-            style={{ color: palette.safe }}
+      <header
+        className="px-5 md:px-10 py-4 flex items-center justify-between gap-4"
+        style={{
+          backgroundColor: '#0b132b',
+          borderBottom: '1px solid #3a506b',
+          color: '#f1f5f9',
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ backgroundColor: '#1c2541', border: '1px solid #5bc0be' }}
           >
-            Admin Console →
-          </Link>
+            <Shield className="w-4 h-4 text-[#5bc0be]" />
+          </div>
+          <span className="font-display font-extrabold text-base text-white">
+            SafeRoute
+          </span>
         </div>
 
-        <SurfaceCard mode={mode} padding={24}>
-          <div className="flex items-center gap-2 mb-2">
-            <Radio className="w-5 h-5" style={{ color: palette.safe }} />
-            <h1 className="text-lg font-extrabold">Track a Shared Journey</h1>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Link
+            href="/android"
+            className="h-9 px-3 rounded-lg flex items-center gap-1.5 text-xs font-semibold text-[#cbd5e1] hover:text-white"
+            style={{ border: '1px solid #3a506b' }}
+          >
+            <Smartphone className="w-3.5 h-3.5 text-[#5bc0be]" />
+            <span>Android APK</span>
+          </Link>
+          <Link
+            href="/login"
+            className="h-9 px-3 rounded-lg flex items-center text-xs font-semibold text-[#cbd5e1] hover:text-white"
+            style={{ border: '1px solid #3a506b' }}
+          >
+            Admin Ops
+          </Link>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="h-9 w-9 rounded-lg flex items-center justify-center cursor-pointer"
+            style={{ backgroundColor: '#1c2541', border: '1px solid #3a506b' }}
+          >
+            {mode === 'dark' ? (
+              <Sun className="w-4 h-4 text-[#5bc0be]" />
+            ) : (
+              <Moon className="w-4 h-4 text-[#5bc0be]" />
+            )}
+          </button>
+        </div>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center p-6">
+        <div
+          className="w-full max-w-lg rounded-xl p-7"
+          style={{
+            backgroundColor: palette.surface,
+            border: `1px solid ${palette.hairline}`,
+          }}
+        >
+          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest mb-3" style={{ color: palette.safe }}>
+            <Radio className="w-3.5 h-3.5" />
+            <span>TRUSTED CONTACT TELEMETRY</span>
           </div>
-          <p className="text-sm mb-5" style={{ color: palette.mutedText }}>
-            Enter the live share token sent from the SafeRoute mobile app to view
-            real-time GPS progress and route breadcrumbs.
+
+          <h1 className="font-display text-2xl font-extrabold tracking-tight mb-2">
+            Track a Live Share Session
+          </h1>
+          <p
+            className="text-sm leading-relaxed mb-6"
+            style={{ color: palette.mutedText }}
+          >
+            Enter the share token generated by the SafeRoute mobile app to view
+            real-time GPS coordinates, destination progress, and route
+            breadcrumbs.
           </p>
 
           <form onSubmit={handleTrack} className="flex flex-col gap-3">
+            <label
+              htmlFor="share-token"
+              className="font-mono text-[11px] uppercase tracking-wider"
+              style={{ color: palette.mutedText }}
+            >
+              Share Token
+            </label>
             <input
+              id="share-token"
               required
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              placeholder="e.g. SR-LIVE-8924"
-              className="h-12 px-3.5 rounded-xl text-sm font-bold tabular-nums"
+              placeholder="SR-LIVE-8924"
+              className="h-11 px-3.5 rounded-lg font-mono text-sm font-bold tabular-nums"
               style={{
-                backgroundColor: palette.subtleSurface,
+                backgroundColor: palette.canvas,
                 border: `1px solid ${palette.hairline}`,
                 color: palette.text,
               }}
             />
-            <ActionButton
-              type="submit"
-              label="Open Live Location Feed"
-              fullWidth
-              mode={mode}
-            />
+            <div className="pt-1">
+              <ActionButton
+                type="submit"
+                label="Open Live Telemetry"
+                fullWidth
+                mode={mode}
+              />
+            </div>
           </form>
-        </SurfaceCard>
-      </div>
+
+          <div
+            className="mt-6 pt-4 flex items-center justify-between text-xs"
+            style={{
+              borderTop: `1px solid ${palette.hairline}`,
+              color: palette.mutedText,
+            }}
+          >
+            <span>Demo active session</span>
+            <Link
+              href="/track/SR-LIVE-8924"
+              className="inline-flex items-center gap-1 font-mono font-bold hover:underline"
+              style={{ color: palette.safe }}
+            >
+              <span>SR-LIVE-8924</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

@@ -61,20 +61,20 @@ export function SafetyMapCanvas({
         preserveAspectRatio="none"
         style={StyleSheet.absoluteFill}
       >
-        <Rect x={VIEW_W * 0.08} y={VIEW_H * 0.14} width={VIEW_W * 0.24} height={VIEW_H * 0.26} rx={8} fill="#12233b" />
-        <Rect x={VIEW_W * 0.64} y={VIEW_H * 0.44} width={VIEW_W * 0.26} height={VIEW_H * 0.3} rx={8} fill="#12233b" />
+        <Rect x={VIEW_W * 0.08} y={VIEW_H * 0.14} width={VIEW_W * 0.24} height={VIEW_H * 0.26} rx={4} fill="#1c2541" />
+        <Rect x={VIEW_W * 0.64} y={VIEW_H * 0.44} width={VIEW_W * 0.26} height={VIEW_H * 0.3} rx={4} fill="#1c2541" />
 
         {Array.from({ length: 8 }, (_, idx) => {
           const x = VIEW_W * ((idx + 1) / 9);
-          return <Line key={`vx-${idx}`} x1={x} y1={0} x2={x} y2={VIEW_H} stroke="#192e4a" strokeWidth={1} />;
+          return <Line key={`vx-${idx}`} x1={x} y1={0} x2={x} y2={VIEW_H} stroke="#1c2541" strokeWidth={1} />;
         })}
         {Array.from({ length: 5 }, (_, idx) => {
           const y = VIEW_H * ((idx + 1) / 6);
-          return <Line key={`hy-${idx}`} x1={0} y1={y} x2={VIEW_W} y2={y} stroke="#192e4a" strokeWidth={1} />;
+          return <Line key={`hy-${idx}`} x1={0} y1={y} x2={VIEW_W} y2={y} stroke="#1c2541" strokeWidth={1} />;
         })}
 
-        <Line x1={0} y1={VIEW_H * 0.36} x2={VIEW_W} y2={VIEW_H * 0.36} stroke="#233f63" strokeWidth={5} strokeLinecap="round" />
-        <Line x1={VIEW_W * 0.44} y1={0} x2={VIEW_W * 0.56} y2={VIEW_H} stroke="#233f63" strokeWidth={5} strokeLinecap="round" />
+        <Line x1={0} y1={VIEW_H * 0.36} x2={VIEW_W} y2={VIEW_H * 0.36} stroke="#3a506b" strokeWidth={3.5} strokeLinecap="round" />
+        <Line x1={VIEW_W * 0.44} y1={0} x2={VIEW_W * 0.56} y2={VIEW_H} stroke="#3a506b" strokeWidth={3.5} strokeLinecap="round" />
 
         {visibleRoutes.map((route) => {
           if (route.waypoints.length < 2) return null;
@@ -155,9 +155,9 @@ export function SafetyMapCanvas({
           );
         })}
 
-        <Circle cx={userPos.x} cy={userPos.y} r={15} fill="#2dd4bf" fillOpacity={0.22} />
-        <Circle cx={userPos.x} cy={userPos.y} r={7.5} fill="#ffffff" />
-        <Circle cx={userPos.x} cy={userPos.y} r={5.2} fill="#0d9488" />
+        <Circle cx={userPos.x} cy={userPos.y} r={14} fill="#5bc0be" fillOpacity={0.22} />
+        <Circle cx={userPos.x} cy={userPos.y} r={7} fill="#f1f5f9" />
+        <Circle cx={userPos.x} cy={userPos.y} r={4.8} fill="#5bc0be" />
       </Svg>
 
       <View style={styles.gpsBadge}>
@@ -227,10 +227,10 @@ function LayerChip({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    backgroundColor: '#0e1b2e',
-    borderRadius: 16,
+    backgroundColor: '#0b132b',
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#1f3654',
+    borderColor: '#3a506b',
     overflow: 'hidden',
     position: 'relative',
   },

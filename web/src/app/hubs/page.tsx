@@ -11,7 +11,6 @@ import {
   SafetyBadge,
   SortFilterBar,
   StateBanner,
-  SurfaceCard,
 } from '@saferoute/ui';
 import { useAdminContext } from '@/components/AdminContext';
 import { AdminShell } from '@/components/AdminShell';
@@ -96,10 +95,10 @@ export default function AdminHubsPage() {
   return (
     <AdminShell
       title="Emergency Help Hubs"
-      subtitle="Manage police stations, 24/7 hospitals, night pharmacies, and Safe-Haven kiosks"
+      subtitle="Police stations, 24/7 trauma hospitals, night pharmacies, and safe-haven kiosks"
       actions={
         <ActionButton
-          label={showForm ? 'Close Form' : '+ Add Help Hub'}
+          label={showForm ? 'Close' : '+ Register Hub'}
           variant={showForm ? 'outline' : 'primary'}
           compact
           mode={mode}
@@ -107,7 +106,7 @@ export default function AdminHubsPage() {
         />
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
         {error ? (
           <StateBanner
             kind="error"
@@ -119,9 +118,15 @@ export default function AdminHubsPage() {
         ) : null}
 
         {showForm ? (
-          <SurfaceCard mode={mode} highlightTone="safe">
-            <h2 className="text-base font-bold mb-3">
-              Register New Emergency Service Hub
+          <section
+            className="rounded-xl p-5"
+            style={{
+              backgroundColor: palette.surface,
+              border: `1.5px solid ${palette.safe}`,
+            }}
+          >
+            <h2 className="font-display text-base font-bold mb-3">
+              Register New Emergency Hub
             </h2>
             <form
               onSubmit={handleCreate}
@@ -129,12 +134,12 @@ export default function AdminHubsPage() {
             >
               <input
                 required
-                placeholder="Facility Name (e.g. Koramangala Safe-Haven Kiosk)"
+                placeholder="Facility Name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-11 px-3 rounded-xl text-sm"
+                className="h-11 px-3 rounded-lg text-sm"
                 style={{
-                  backgroundColor: palette.subtleSurface,
+                  backgroundColor: palette.canvas,
                   border: `1px solid ${palette.hairline}`,
                   color: palette.text,
                 }}
@@ -142,9 +147,9 @@ export default function AdminHubsPage() {
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value)}
-                className="h-11 px-3 rounded-xl text-sm"
+                className="h-11 px-3 rounded-lg text-sm"
                 style={{
-                  backgroundColor: palette.subtleSurface,
+                  backgroundColor: palette.canvas,
                   border: `1px solid ${palette.hairline}`,
                   color: palette.text,
                 }}
@@ -159,9 +164,9 @@ export default function AdminHubsPage() {
                 placeholder="Street Address"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="h-11 px-3 rounded-xl text-sm"
+                className="h-11 px-3 rounded-lg text-sm"
                 style={{
-                  backgroundColor: palette.subtleSurface,
+                  backgroundColor: palette.canvas,
                   border: `1px solid ${palette.hairline}`,
                   color: palette.text,
                 }}
@@ -171,36 +176,36 @@ export default function AdminHubsPage() {
                 placeholder="Helpline Phone"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="h-11 px-3 rounded-xl text-sm"
+                className="h-11 px-3 rounded-lg text-sm"
                 style={{
-                  backgroundColor: palette.subtleSurface,
+                  backgroundColor: palette.canvas,
                   border: `1px solid ${palette.hairline}`,
                   color: palette.text,
                 }}
               />
-              <label className="flex items-center gap-2 text-sm font-semibold">
+              <label className="flex items-center gap-2 text-xs font-semibold">
                 <input
                   type="checkbox"
                   checked={isOpen24h}
                   onChange={(e) => setIsOpen24h(e.target.checked)}
                 />
-                Open 24 Hours
+                Operates 24 Hours
               </label>
               <div className="flex justify-end">
                 <ActionButton
                   type="submit"
-                  label={submitting ? 'Saving…' : 'Create Emergency Hub'}
+                  label={submitting ? 'Saving…' : 'Create Hub'}
                   disabled={submitting}
                   mode={mode}
                   compact
                 />
               </div>
             </form>
-          </SurfaceCard>
+          </section>
         ) : null}
 
         <SortFilterBar
-          label="Sort Hubs"
+          label="Sort"
           options={SERVICE_SORT_OPTIONS}
           selectedKey={sortBy}
           ascending={ascending}
@@ -211,9 +216,9 @@ export default function AdminHubsPage() {
               aria-label="Filter by facility type"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="h-10 px-3 rounded-xl text-xs font-bold"
+              className="h-9 px-2.5 rounded-lg text-xs font-semibold"
               style={{
-                backgroundColor: palette.subtleSurface,
+                backgroundColor: palette.canvas,
                 border: `1px solid ${palette.hairline}`,
                 color: palette.text,
               }}
@@ -231,20 +236,31 @@ export default function AdminHubsPage() {
           <StateBanner
             kind="empty"
             title="No hubs found"
-            message="No emergency hubs match the selected facility filter."
+            message="No emergency hubs match the selected filter."
             actionLabel="Show All"
             onAction={() => setTypeFilter('all')}
             mode={mode}
           />
-        ) : null}
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {services.map((svc) => (
-            <SurfaceCard key={svc.id} mode={mode}>
-              <div className="flex items-start justify-between gap-3">
-                <div>
+        ) : (
+          <div
+            className="rounded-xl divide-y"
+            style={{
+              backgroundColor: palette.surface,
+              border: `1px solid ${palette.hairline}`,
+              borderColor: palette.hairline,
+            }}
+          >
+            {services.map((svc) => (
+              <div
+                key={svc.id}
+                className="p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                style={{ borderColor: palette.hairline }}
+              >
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="font-extrabold text-base">{svc.name}</span>
+                    <span className="font-display font-bold text-base">
+                      {svc.name}
+                    </span>
                     <SafetyBadge
                       label={svc.type.toUpperCase()}
                       tone="info"
@@ -259,13 +275,13 @@ export default function AdminHubsPage() {
                     {svc.address}
                   </p>
                   <div
-                    className="text-xs tabular-nums flex flex-wrap gap-3"
+                    className="font-mono text-[11px] tabular-nums flex flex-wrap gap-x-4 gap-y-1"
                     style={{ color: palette.mutedText }}
                   >
-                    <span>Tel: {svc.phone}</span>
+                    <span>{svc.phone}</span>
                     <span>{svc.distance_km.toFixed(2)} km</span>
-                    <span>{svc.eta_minutes} min reach</span>
-                    <span>Rating {svc.rating.toFixed(1)}</span>
+                    <span>{svc.eta_minutes} min ETA</span>
+                    <span>★ {svc.rating.toFixed(1)}</span>
                   </div>
                 </div>
                 <ActionButton
@@ -276,9 +292,9 @@ export default function AdminHubsPage() {
                   onPress={() => handleDelete(svc.id)}
                 />
               </div>
-            </SurfaceCard>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </AdminShell>
   );

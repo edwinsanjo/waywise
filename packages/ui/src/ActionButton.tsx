@@ -18,7 +18,7 @@ export function ActionButton({
   label,
   onPress,
   variant = 'primary',
-  mode = 'light',
+  mode = 'dark',
   disabled = false,
   fullWidth = false,
   type = 'button',
@@ -31,10 +31,10 @@ export function ActionButton({
     { bg: string; fg: string; border: string }
   > = {
     primary: { bg: palette.primary, fg: palette.onPrimary, border: palette.primary },
-    sos: { bg: '#dc2626', fg: '#ffffff', border: '#dc2626' },
-    safe: { bg: '#15803d', fg: '#ffffff', border: '#15803d' },
+    sos: { bg: '#ef4444', fg: '#ffffff', border: '#ef4444' },
+    safe: { bg: palette.safe, fg: mode === 'dark' ? '#0b132b' : '#ffffff', border: palette.safe },
     outline: {
-      bg: palette.surface,
+      bg: 'transparent',
       fg: palette.text,
       border: palette.hairline,
     },
@@ -53,17 +53,18 @@ export function ActionButton({
         alignItems: 'center',
         justifyContent: 'center',
         width: fullWidth ? '100%' : undefined,
-        minHeight: variant === 'sos' ? 54 : compact ? 40 : 48,
-        padding: compact ? '8px 14px' : '12px 18px',
-        borderRadius: 12,
+        minHeight: variant === 'sos' ? 52 : compact ? 38 : 44,
+        padding: compact ? '6px 12px' : '10px 18px',
+        borderRadius: 8,
         border: `1px solid ${s.border}`,
         backgroundColor: s.bg,
         color: s.fg,
-        fontSize: compact ? 13 : 14,
+        fontSize: compact ? 12.5 : 13.5,
         fontWeight: 700,
+        letterSpacing: '-0.01em',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.55 : 1,
-        transition: 'opacity 120ms ease',
+        opacity: disabled ? 0.5 : 1,
+        transition: 'opacity 120ms ease, background-color 120ms ease',
       }}
     >
       {label}

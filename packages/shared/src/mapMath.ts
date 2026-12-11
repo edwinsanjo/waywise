@@ -24,14 +24,14 @@ export function projectLatLng(
 }
 
 export function getRouteStrokeColor(safetyScore: number): string {
-  if (safetyScore >= 85) return '#22c55e';
+  if (safetyScore >= 85) return '#5bc0be';
   if (safetyScore >= 70) return '#f59e0b';
-  return '#fb7185';
+  return '#ef4444';
 }
 
 export const SAFETY_MAP_LEGEND = [
-  { color: '#22c55e', label: 'Safe Corridor' },
+  { color: '#5bc0be', label: 'Safe Corridor' },
   { color: '#f59e0b', label: 'Caution' },
   { color: '#ef4444', label: 'Hazard' },
-  { color: '#38bdf8', label: 'Emergency Hub' },
+  { color: '#93c5fd', label: 'Emergency Hub' },
 ] as const;

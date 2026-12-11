@@ -11,9 +11,9 @@ export interface SurfaceCardProps {
 
 export function SurfaceCard({
   children,
-  mode = 'light',
+  mode = 'dark',
   highlightTone,
-  padding = 16,
+  padding = 18,
   className,
 }: SurfaceCardProps) {
   const palette = getPalette(mode);
@@ -35,8 +35,8 @@ export function SurfaceCard({
       style={{
         backgroundColor,
         color: palette.text,
-        borderRadius: 14,
-        border: `${highlightTone ? 1.8 : 1}px solid ${borderColor}`,
+        borderRadius: 12,
+        border: `${highlightTone ? 1.5 : 1}px solid ${borderColor}`,
         padding,
       }}
     >

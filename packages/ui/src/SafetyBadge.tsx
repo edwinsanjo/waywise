@@ -11,7 +11,7 @@ export interface SafetyBadgeProps {
 export function SafetyBadge({
   label,
   tone = 'neutral',
-  mode = 'light',
+  mode = 'dark',
   compact = false,
 }: SafetyBadgeProps) {
   const palette = getPalette(mode);
@@ -39,29 +39,19 @@ export function SafetyBadge({
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 6,
-        padding: compact ? '3px 8px' : '5px 10px',
-        borderRadius: 8,
-        fontSize: compact ? 11 : 12,
+        padding: compact ? '2px 7px' : '4px 9px',
+        borderRadius: 6,
+        fontSize: compact ? 10.5 : 11,
         fontWeight: 700,
         lineHeight: 1.2,
-        letterSpacing: '0.02em',
+        letterSpacing: '0.04em',
         fontVariantNumeric: 'tabular-nums',
         backgroundColor: c.bg,
         color: c.fg,
-        border: `1px solid ${c.border}40`,
+        border: `1px solid ${c.border}55`,
         whiteSpace: 'nowrap',
       }}
     >
-      <span
-        aria-hidden="true"
-        style={{
-          width: 6,
-          height: 6,
-          borderRadius: 999,
-          backgroundColor: c.fg,
-        }}
-      />
       {label}
     </span>
   );

@@ -1,167 +1,84 @@
----
-name: SafeRoute
-description: Personal Safety & Smart Urban Mobility — Cartographic City Atlas & Civic Transit Wayfinding
-colors:
-  primary-navy: "#0e1b2e"
-  rail-slate: "#101d30"
-  safe-teal: "#0d9488"
-  safe-green: "#15803d"
-  caution-amber: "#d97706"
-  sos-crimson: "#dc2626"
-  daylight-canvas: "#f5f6f3"
-  surface-card: "#ffffff"
-  hairline-border: "#dde3ea"
-  muted-ink: "#526173"
-  night-canvas: "#0a111c"
-  night-surface: "#131f31"
-typography:
-  headline:
-    fontFamily: "Roboto, system-ui, -apple-system, sans-serif"
-    fontSize: "1.375rem"
-    fontWeight: 800
-    lineHeight: 1.25
-    letterSpacing: "-0.02em"
-  title:
-    fontFamily: "Roboto, system-ui, -apple-system, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 700
-    lineHeight: 1.35
-    letterSpacing: "0em"
-  body:
-    fontFamily: "Roboto, system-ui, -apple-system, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: 1.45
-    letterSpacing: "0em"
-  label:
-    fontFamily: "Roboto, system-ui, -apple-system, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "0.02em"
-rounded:
-  sm: "8px"
-  md: "12px"
-  lg: "14px"
-  xl: "18px"
-spacing:
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "20px"
-components:
-  button-primary:
-    backgroundColor: "{colors.primary-navy}"
-    textColor: "{colors.surface-card}"
-    rounded: "{rounded.md}"
-    padding: "12px 18px"
-    height: "48px"
-  button-sos:
-    backgroundColor: "{colors.sos-crimson}"
-    textColor: "{colors.surface-card}"
-    rounded: "{rounded.md}"
-    padding: "12px 20px"
-    height: "54px"
-  card-surface:
-    backgroundColor: "{colors.surface-card}"
-    textColor: "{colors.primary-navy}"
-    rounded: "{rounded.lg}"
-    padding: "16px"
+# SafeRoute Design System (`DESIGN.md`)
+
+**Aesthetic Direction:** *Nocturnal Civic Telemetry & Precision Transit Wayfinding*
+**Core Palette:** `#0b132b` · `#1c2541` · `#3a506b` · `#5bc0be`
+
+SafeRoute's web console, public live tracker, and Android distribution portal treat urban safety and transit operations as calm, precision civic infrastructure. Instead of generic rounded SaaS cards, heavy drop shadows, or decorative gradients, the interface relies on deep nocturnal navy planes, disciplined `1px` steel hairlines, monospace telemetry readouts, and restrained verdigris cyan accents.
+
 ---
 
-# Design System: SafeRoute
+## 1. Color System & Usage Ratios
 
-## Overview
+### Core 4-Stop Palette (Primary Nocturnal Theme)
 
-**Creative North Star: "Cartographic City Atlas & Civic Transit Wayfinding"**
+| Token | Hex | RGB | Role & Usage Rule |
+|---|---|---|---|
+| **Abyssal Ground** (`canvas`) | `#0b132b` | `11, 19, 43` | Page canvas, input wells, map ground, top-level backdrop (~55% of viewport). |
+| **Naval Surface** (`surface`) | `#1c2541` | `28, 37, 65` | Elevated panels, navigation rail, table headers, device preview frame (~28% of viewport). |
+| **Steel Slate** (`slate` / `hairline`) | `#3a506b` | `58, 80, 107` | `1px` structural borders, grid lines, muted labels, secondary button borders, inactive track fills (~12% of viewport). |
+| **Verdigris Cyan** (`signal` / `safe`) | `#5bc0be` | `91, 192, 190` | Primary CTAs, active route vectors, live GPS beacons, healthy/verified status, focus rings (~5% of viewport). |
 
-SafeRoute treats personal safety and urban mobility as calm, decisive infrastructure rather than an alarmist panic tool. Its visual language pairs daylight alabaster surfaces (`#f5f6f3`) and hairline structural borders (`#dde3ea`) with a committed deep-slate navigation rail (`#101d30`), plus a high-contrast Night Commute dark theme (`#0a111c` / `#131f31`) for dusk and nocturnal travel.
+### Supporting Ink & Semantic State Tokens
 
-**Key Characteristics:**
-- Adaptive Material 3 shell (`NavigationRail` on expanded screens ≥ 860px, 5-item `NavigationBar` on compact mobile screens).
-- Strict semantic state encoding where emerald teal, amber, and crimson signal safety status, caution, and SOS emergencies—never decorative accents.
-- Tabular numeric alignment (`tabular-nums`) across safety scores, arrival ETAs, distances, fares, and GPS coordinates so sorting never causes visual jitter.
-- Signature **Corridor Telemetry Strip** and interactive **Cartographic Safety Map Canvas** with layer toggles and animated live GPS pulse.
+* **Primary Ink (Dark Ground):** `#f1f5f9` (headings/primary text), `#cbd5e1` (body copy), `#8da2bd` (high-contrast muted metadata derived from `#3a506b` lightened for >= 4.5:1 AA readability on `#0b132b`/`#1c2541`).
+* **Daylight Harbor Theme (Optional Light Toggle):**
+  * Canvas: `#f2f5f9` · Surface: `#ffffff` · Subtle Surface: `#e6ecf3`
+  * Primary Ink: `#0b132b` · Secondary Ink: `#3a506b` · Hairline: `#c8d3e0`
+  * Signal Accent: `#2b8c8a` (deepened verdigris for >= 4.5:1 contrast on white)
+* **Strict Semantic States (Reserved exclusively for live safety signals):**
+  * **SOS / Critical (`sos`):** `#ef4444` (dark) / `#dc2626` (light), container `rgba(239, 68, 68, 0.14)`.
+  * **Caution / Pending (`caution`):** `#f59e0b` (dark) / `#b45309` (light), container `rgba(245, 158, 11, 0.14)`.
+  * **Info (`info`):** `#7dd3fc` (dark) / `#1d4ed8` (light).
 
-## Colors
+**The Restraint Rule:** `#5bc0be` and semantic reds/ambers must never be used as decorative background gradients or ambient glow blobs. They appear strictly on primary actions, active navigation indicators, live telemetry beacons, and status labels.
 
-Restrained daylight-atlas neutrals paired with high-contrast nocturnal slate and strict semantic state tokens.
+---
 
-### Primary
-- **Deep Slate Navy** (`#0e1b2e`): Primary actions, app bar, active route selection, and light-mode primary ink.
-- **Midnight Rail Slate** (`#101d30`): Committed expanded navigation rail, login atlas panel, and dashboard safety command bar.
+## 2. Typography & Tabular Precision
 
-### Secondary
-- **Safe Corridor Teal** (`#0d9488`): Active live location sharing, safe-route corridor highlights, and high safety score badges (≥85/100).
+* **Display / Headings:** `Plus Jakarta Sans` (`font-display`), weights `700`–`800`, tight tracking (`-0.03em`), line-height `1.08`–`1.2`.
+* **Body & Controls:** `Inter` (`font-sans`), weights `400`–`600`, `14px` base (`0.875rem`), line-height `1.5`.
+* **Telemetry / Indices / Coordinates:** `JetBrains Mono` (`font-mono`), `tabular-nums`, weights `500`–`700`, `11px`–`13px`.
 
-### Semantic & State
-- **SOS Crimson** (`#dc2626`): Reserved strictly for One-Tap SOS triggers, active emergency banners, critical incident severity, and missed check-ins.
-- **Caution Amber** (`#d97706`): Advisory route disclaimers, moderate safety scores (70–84/100), and pending verification indicators.
+**Mandatory Tabular Rule:** Every numeric metric, GPS coordinate, SHA-256 hash, timestamp, distance, ETA, and table counter MUST render with `font-variant-numeric: tabular-nums` so sorting and live polling never cause horizontal layout shift.
 
-### Neutral
-- **Daylight Alabaster** (`#f5f6f3`): Light-mode scaffold ground.
-- **Pure Surface** (`#ffffff`): Elevated flat card containers in light mode.
-- **Hairline Rule** (`#dde3ea`): 1px structural borders replacing drop shadows.
-- **Muted Slate Ink** (`#526173`): Secondary metadata and captions at ≥4.5:1 contrast.
-- **Night Commute Asphalt** (`#0a111c`) & **Night Surface** (`#131f31`): First-class dark theme canvas and card surfaces.
+---
 
-**The State-Signal Rule.** Saturated crimson, amber, and teal appear only on meaningful safety states, active tracking indicators, and route telemetry—never as ambient page decoration.
+## 3. Layout, Grids & Flat-Ledger Geometry
 
-## Typography
+* **No Card-Soup / No Nested Cards:** Prefer **ruled ledgers** (rows separated by `1px solid rgba(58, 80, 107, 0.42)`), clean split panes, and unified KPI strips over wrapping every item in a rounded white/dark box.
+* **Zero Drop Shadows:** Depth is created strictly via tonal plane shifts (`#0b132b` → `#1c2541`) and `1px` structural hairlines (`#3a506b`). Never use `box-shadow` blur for elevation.
+* **Corner Radii:** Crisp architectural radii — `6px` for badges/tags, `8px` for buttons and inputs, `12px` for major containers and the map viewport. Avoid bubbly `20px+` pill cards.
+* **Breakpoints:**
+  * `< 860px`: Collapsible header drawer + single-column stacked workspace.
+  * `>= 860px`: Persistent `236px` left command rail (`#0b132b` / `#1c2541`) paired with constrained `1200px` main workspace.
 
-**Display & Body Font:** Roboto / System UI sans-serif (`Roboto, system-ui, -apple-system, sans-serif`)
-**Numeric Data:** Tabular lining numerals (`FontFeature.tabularFigures()`) for all scores, fares, ETAs, distances, and coordinates.
+---
 
-### Hierarchy
-- **Headline** (800 weight, 22px / 1.375rem, 1.25 line-height, -0.02em tracking): Dashboard greeting, split login thesis, SOS status headers.
-- **Title** (700 weight, 16px / 1rem, 1.35 line-height): Section headers, route titles, facility names.
-- **Body** (400 weight, 14px / 0.875rem, 1.45 line-height): Incident descriptions, caution notes, guidance copy.
-- **Label** (700 weight, 12px / 0.75rem, 1.2 line-height): Status chips, sort dropdown labels, compact telemetry readouts.
+## 4. Signature Components & Surfaces
 
-**The Tabular Sort Rule.** Every sortable metric (safety score, duration, fare, distance, rating) uses tabular figures so columns align cleanly when toggling sort fields or Asc/Desc order.
+1. **Cartographic Vector Map (`SafetyMapCanvas`):**
+   * Ground `#0b132b`, city blocks `#1c2541`, street grid `#273854`, arterial roads `#3a506b`, verified safe corridors `#5bc0be`, live GPS pulse `#5bc0be`.
+   * Compact HUD overlays in `JetBrains Mono` (`tabular-nums`) with layer toggles (`Routes`, `Hazards`, `Help`).
+2. **Unified KPI Ledger Strip (`StatStrip`):**
+   * Single horizontal container divided by `1px` vertical `#3a506b` hairlines—never 8 detached metric cards.
+3. **Rule-Separated Capability & Moderation Lists:**
+   * Rows separated by `1px` horizontal borders with left-aligned monospace indices (`01`, `02`, ...) or status markers, clear title/subtitle hierarchy, and right-aligned action buttons (`min-height: 40px`–`48px`).
+4. **Android Release Sheet (`/android`):**
+   * Asymmetric two-column layout: editorial release header + direct `#5bc0be` APK download button + ruled capability ledger on the left; live Android device preview frame + verification checksum spec on the right.
 
-## Layout
+---
 
-- **Responsive Breakpoint (`860px`):** Below 860px, SafeRoute renders a Material 3 bottom `NavigationBar` with 5 primary destinations plus an app drawer for secondary tools. At 860px and above, it transitions to a 224px persistent `NavigationRail` alongside constrained content (`maxWidth: 900px–1120px`).
-- **Spacing Rhythm:** 16px outer viewport padding, 12px–14px vertical separation between primary groups, and 48×48 dp minimum interactive touch targets across Android and Web.
+## 5. Anti-AI-Slop Do's and Don'ts
 
-## Elevation & Depth
+### Do
+* **Do** use the exact `#0b132b` / `#1c2541` / `#3a506b` / `#5bc0be` tonal hierarchy across all web views.
+* **Do** align telemetry, coordinates, SHA-256 strings, and metrics in `JetBrains Mono` with `tabular-nums`.
+* **Do** keep `44px`–`48px` minimum hit targets and >= 4.5:1 text contrast on every interactive control.
+* **Do** preserve the explicit non-guarantee safety disclaimer on routing and mobile overview surfaces.
 
-SafeRoute is **flat by default** (`elevation: 0`). Depth and hierarchy are conveyed through tonal surface contrast (alabaster ground vs. white cards, night asphalt vs. elevated slate) and 1px hairline borders (`#dde3ea` / `#283a54`).
-
-**The Flat-Atlas Rule.** Cards sit flush with 1px hairline borders instead of ambient shadows; selected routes and active SOS alerts elevate via 2px semantic border emphasis and tinted container surfaces.
-
-## Shapes
-
-- **Cards & Maps:** Soft architectural rounding (`14px`–`18px` radius).
-- **Buttons & Inputs:** Consistent `12px` radius (`48px` minimum height; `54px` for primary SOS trigger).
-- **Chips & Telemetry Strips:** `8px`–`10px` radius for compact filter chips, status badges, and waypoint strips.
-
-## Components
-
-### Buttons
-- **Shape:** Rounded rectangle (`12px` radius), minimum `48px` height.
-- **Primary:** `#0e1b2e` fill with crisp white 700-weight label (`12px 18px` padding).
-- **SOS Action:** `#dc2626` fill, `54px` height, explicit icon + uppercase action label.
-- **Outlined / Ghost:** `1px` hairline border (`#dde3ea`), matching `12px` radius and `48px` hit target.
-
-### SortFilterBar
-- **Structure:** Unified horizontal toolbar (`14px` radius, `1px` hairline border) containing sort icon + label, bordered sort-field dropdown, `Asc`/`Desc` toggle button (`40px` height), and optional trailing status filter.
-
-### CorridorTelemetryStrip
-- **Signature Component:** Horizontal metro-style waypoint strip inside Safe Route cards connecting start, illuminated intermediate nodes, and destination with safety-colored line segments.
-
-### SkeletonList & EmptyStateView
-- **States:** Animated tonal skeleton placeholders during async loads; centered recovery card with icon, explanation, and reset CTA whenever filters yield zero results.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** use `context.palette` semantic tokens (`safe`, `caution`, `sos`, `mutedText`, `hairline`) so every screen adapts cleanly between Daylight Atlas and Night Commute themes.
-- **Do** pair every color-coded severity or status badge with an explicit label or icon.
-- **Do** keep `48dp` minimum touch targets and `tabularNumericStyle` on all sorted metrics.
-
-### Don't:
-- **Don't** nest cards inside cards or place one-sided accent bars on rounded containers.
-- **Don't** add decorative kickers/eyebrows above section headings or drop raw centered spinners over list content.
-- **Don't** claim any route is guaranteed safe—always preserve the non-guarantee safety disclaimer.
+### Don't
+* **Don't** create generic 3-column "Step 01 / Step 02 / Step 03" cards or 6-card "icon inside a rounded tinted square" feature grids.
+* **Don't** stack 4+ pill badges on every heading or use status dots purely for decoration.
+* **Don't** nest cards inside cards, add colorful gradient blurs behind headings, or apply soft drop shadows.
+* **Don't** put Admin-only controls in the mobile app or duplicate heavy decorative copy on operational screens.

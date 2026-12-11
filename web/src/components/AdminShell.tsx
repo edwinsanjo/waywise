@@ -12,19 +12,23 @@ import {
   Moon,
   Radio,
   Shield,
+  Smartphone,
   Sun,
   Users,
   X,
 } from 'lucide-react';
 import { useAdminContext } from './AdminContext';
 
-const NAV_ITEMS = [
-  { href: '/', label: 'Operations Overview', icon: Activity },
-  { href: '/reports', label: 'Report Moderation', icon: FileWarning },
-  { href: '/hubs', label: 'Emergency Hubs', icon: Building2 },
-  { href: '/users', label: 'Users & Activity', icon: Users },
-  { href: '/track', label: 'Live Share Tracker', icon: Radio },
-  { href: '/android', label: 'Android App APK', icon: Shield },
+const OPS_LINKS = [
+  { href: '/', label: 'Operations', icon: Activity },
+  { href: '/reports', label: 'Moderation', icon: FileWarning },
+  { href: '/hubs', label: 'Help Hubs', icon: Building2 },
+  { href: '/users', label: 'Users', icon: Users },
+];
+
+const PUBLIC_LINKS = [
+  { href: '/track', label: 'Live Tracker', icon: Radio },
+  { href: '/android', label: 'Android APK', icon: Smartphone },
 ];
 
 export function AdminShell({
@@ -57,13 +61,14 @@ export function AdminShell({
         style={{ backgroundColor: palette.canvas, color: palette.text }}
       >
         <div
-          className="px-6 py-4 rounded-xl text-sm font-semibold"
+          className="px-5 py-3.5 rounded-lg font-mono text-xs tracking-wide"
           style={{
             backgroundColor: palette.surface,
             border: `1px solid ${palette.hairline}`,
+            color: palette.mutedText,
           }}
         >
-          Verifying Safety Operations session…
+          VERIFYING OPERATIONS SESSION…
         </div>
       </div>
     );
@@ -74,37 +79,41 @@ export function AdminShell({
       className="min-h-screen flex flex-col md:flex-row"
       style={{ backgroundColor: palette.canvas, color: palette.text }}
     >
-      {/* Desktop Rail */}
+      {/* Left Command Rail */}
       <aside
-        className="hidden md:flex md:w-64 md:flex-col shrink-0 justify-between p-4"
+        className="hidden md:flex md:w-60 md:flex-col shrink-0 justify-between p-4"
         style={{
-          backgroundColor: palette.railBackground,
-          color: palette.railForeground,
+          backgroundColor: '#0b132b',
+          color: '#f1f5f9',
+          borderRight: '1px solid #3a506b',
         }}
       >
         <div>
-          <div className="flex items-center gap-3 px-2 py-3 mb-4">
+          <div className="flex items-center gap-3 px-2 py-2.5 mb-6">
             <div
-              className="w-9 h-9 rounded-lg flex items-center justify-center"
+              className="w-8 h-8 rounded-lg flex items-center justify-center"
               style={{
-                backgroundColor: 'rgba(13, 148, 136, 0.22)',
-                border: `1px solid ${palette.safe}`,
+                backgroundColor: '#1c2541',
+                border: '1px solid #5bc0be',
               }}
             >
-              <Shield className="w-5 h-5" style={{ color: palette.safe }} />
+              <Shield className="w-4 h-4" style={{ color: '#5bc0be' }} />
             </div>
             <div>
-              <div className="font-extrabold text-base tracking-tight text-white">
-                SafeRoute Ops
+              <div className="font-display font-extrabold text-sm tracking-tight text-white">
+                SafeRoute
               </div>
-              <div className="text-[11px]" style={{ color: palette.railMuted }}>
-                Admin Web Console
+              <div className="font-mono text-[10px] tracking-wider uppercase text-[#8da2bd]">
+                Ops Console
               </div>
             </div>
           </div>
 
-          <nav className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => {
+          <div className="font-mono text-[10px] uppercase tracking-widest text-[#8da2bd] px-2.5 mb-2">
+            Dispatch
+          </div>
+          <nav className="flex flex-col gap-0.5 mb-6">
+            {OPS_LINKS.map((item) => {
               const active =
                 item.href === '/'
                   ? pathname === '/'
@@ -114,13 +123,14 @@ export function AdminShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="flex items-center gap-3 px-3 min-h-[44px] rounded-xl text-[13px] transition-colors"
+                  className="flex items-center gap-3 px-3 min-h-[42px] rounded-lg text-[13px] transition-colors"
                   style={{
-                    backgroundColor: active
-                      ? 'rgba(13, 148, 136, 0.24)'
-                      : 'transparent',
-                    color: active ? '#ffffff' : '#cbd5e1',
+                    backgroundColor: active ? '#1c2541' : 'transparent',
+                    color: active ? '#5bc0be' : '#cbd5e1',
                     fontWeight: active ? 700 : 500,
+                    borderLeft: active
+                      ? '2px solid #5bc0be'
+                      : '2px solid transparent',
                   }}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -129,16 +139,35 @@ export function AdminShell({
               );
             })}
           </nav>
+
+          <div className="font-mono text-[10px] uppercase tracking-widest text-[#8da2bd] px-2.5 mb-2">
+            Public Endpoints
+          </div>
+          <nav className="flex flex-col gap-0.5">
+            {PUBLIC_LINKS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex items-center gap-3 px-3 min-h-[40px] rounded-lg text-[13px] text-[#cbd5e1] hover:text-white transition-colors"
+                >
+                  <Icon className="w-4 h-4 shrink-0 text-[#8da2bd]" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
         <div
-          className="p-3 rounded-xl flex flex-col gap-3"
-          style={{ backgroundColor: 'rgba(255,255,255,0.06)' }}
+          className="pt-4 flex flex-col gap-3"
+          style={{ borderTop: '1px solid #3a506b' }}
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 px-1">
             <div
-              className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold text-white shrink-0"
-              style={{ backgroundColor: palette.safe }}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0"
+              style={{ backgroundColor: '#5bc0be', color: '#0b132b' }}
             >
               {user.name.slice(0, 1).toUpperCase()}
             </div>
@@ -146,10 +175,7 @@ export function AdminShell({
               <div className="text-xs font-bold text-white truncate">
                 {user.name}
               </div>
-              <div
-                className="text-[11px] truncate"
-                style={{ color: palette.railMuted }}
-              >
+              <div className="font-mono text-[10px] truncate text-[#8da2bd]">
                 {user.email}
               </div>
             </div>
@@ -161,11 +187,11 @@ export function AdminShell({
               logout();
               router.replace('/login');
             }}
-            className="w-full min-h-[40px] rounded-lg flex items-center justify-center gap-2 text-xs font-bold cursor-pointer"
+            className="w-full min-h-[38px] rounded-lg flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer transition-colors"
             style={{
-              backgroundColor: 'rgba(220, 38, 38, 0.16)',
-              color: '#fca5a5',
-              border: '1px solid rgba(248, 113, 113, 0.25)',
+              backgroundColor: '#1c2541',
+              color: '#cbd5e1',
+              border: '1px solid #3a506b',
             }}
           >
             <LogOut className="w-3.5 h-3.5" />
@@ -177,7 +203,7 @@ export function AdminShell({
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         <header
-          className="sticky top-0 z-20 px-4 md:px-6 py-3.5 flex items-center justify-between gap-4"
+          className="sticky top-0 z-20 px-4 md:px-7 py-3.5 flex items-center justify-between gap-4"
           style={{
             backgroundColor: palette.surface,
             borderBottom: `1px solid ${palette.hairline}`,
@@ -190,7 +216,7 @@ export function AdminShell({
               aria-label="Toggle navigation menu"
               className="md:hidden w-10 h-10 rounded-lg flex items-center justify-center cursor-pointer"
               style={{
-                backgroundColor: palette.subtleSurface,
+                backgroundColor: palette.canvas,
                 border: `1px solid ${palette.hairline}`,
               }}
             >
@@ -201,7 +227,7 @@ export function AdminShell({
               )}
             </button>
             <div className="min-w-0">
-              <h1 className="text-lg md:text-xl font-extrabold tracking-tight truncate">
+              <h1 className="font-display text-lg md:text-xl font-extrabold tracking-tight truncate">
                 {title}
               </h1>
               {subtitle ? (
@@ -220,23 +246,23 @@ export function AdminShell({
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Toggle Daylight and Night theme"
-              className="h-10 px-3 rounded-xl flex items-center gap-2 text-xs font-bold cursor-pointer"
+              aria-label="Toggle Nocturnal and Daylight theme"
+              className="h-9 px-3 rounded-lg flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
               style={{
-                backgroundColor: palette.subtleSurface,
+                backgroundColor: palette.canvas,
                 border: `1px solid ${palette.hairline}`,
                 color: palette.text,
               }}
             >
               {mode === 'dark' ? (
                 <>
-                  <Sun className="w-4 h-4" />
+                  <Sun className="w-3.5 h-3.5" style={{ color: palette.safe }} />
                   <span className="hidden sm:inline">Daylight</span>
                 </>
               ) : (
                 <>
-                  <Moon className="w-4 h-4" />
-                  <span className="hidden sm:inline">Night</span>
+                  <Moon className="w-3.5 h-3.5" style={{ color: palette.safe }} />
+                  <span className="hidden sm:inline">Nocturnal</span>
                 </>
               )}
             </button>
@@ -247,11 +273,11 @@ export function AdminShell({
           <nav
             className="md:hidden p-3 flex flex-col gap-1"
             style={{
-              backgroundColor: palette.railBackground,
-              color: palette.railForeground,
+              backgroundColor: '#0b132b',
+              borderBottom: '1px solid #3a506b',
             }}
           >
-            {NAV_ITEMS.map((item) => {
+            {[...OPS_LINKS, ...PUBLIC_LINKS].map((item) => {
               const Icon = item.icon;
               const active =
                 item.href === '/'
@@ -262,12 +288,10 @@ export function AdminShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 min-h-[44px] rounded-xl text-sm"
+                  className="flex items-center gap-3 px-3 min-h-[42px] rounded-lg text-sm"
                   style={{
-                    backgroundColor: active
-                      ? 'rgba(13, 148, 136, 0.24)'
-                      : 'transparent',
-                    color: active ? '#ffffff' : '#cbd5e1',
+                    backgroundColor: active ? '#1c2541' : 'transparent',
+                    color: active ? '#5bc0be' : '#cbd5e1',
                     fontWeight: active ? 700 : 500,
                   }}
                 >
@@ -282,11 +306,8 @@ export function AdminShell({
                 logout();
                 router.replace('/login');
               }}
-              className="mt-2 min-h-[44px] rounded-xl flex items-center justify-center gap-2 text-xs font-bold"
-              style={{
-                backgroundColor: 'rgba(220, 38, 38, 0.2)',
-                color: '#fca5a5',
-              }}
+              className="mt-2 min-h-[42px] rounded-lg flex items-center justify-center gap-2 text-xs font-semibold text-slate-200"
+              style={{ backgroundColor: '#1c2541', border: '1px solid #3a506b' }}
             >
               <LogOut className="w-4 h-4" />
               Sign Out
@@ -294,7 +315,7 @@ export function AdminShell({
           </nav>
         ) : null}
 
-        <main className="flex-1 p-4 md:p-6 max-w-6xl w-full mx-auto">
+        <main className="flex-1 p-4 md:p-7 max-w-6xl w-full mx-auto">
           {children}
         </main>
       </div>

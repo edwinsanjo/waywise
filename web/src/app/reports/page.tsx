@@ -14,7 +14,6 @@ import {
   SafetyBadge,
   SortFilterBar,
   StateBanner,
-  SurfaceCard,
 } from '@saferoute/ui';
 import { useAdminContext } from '@/components/AdminContext';
 import { AdminShell } from '@/components/AdminShell';
@@ -70,12 +69,12 @@ export default function AdminReportsPage() {
 
   return (
     <AdminShell
-      title="Community Safety Report Moderation"
-      subtitle="Verify, dismiss, and prioritize commuter-submitted urban hazard reports"
+      title="Report Moderation Ledger"
+      subtitle="Verify, dismiss, or reopen community hazard submissions"
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
         <SortFilterBar
-          label="Sort Reports"
+          label="Sort"
           options={REPORT_SORT_OPTIONS}
           selectedKey={sortBy}
           ascending={ascending}
@@ -87,9 +86,9 @@ export default function AdminReportsPage() {
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-10 px-3 rounded-xl text-xs font-bold"
+                className="h-9 px-2.5 rounded-lg text-xs font-semibold"
                 style={{
-                  backgroundColor: palette.subtleSurface,
+                  backgroundColor: palette.canvas,
                   border: `1px solid ${palette.hairline}`,
                   color: palette.text,
                 }}
@@ -104,9 +103,9 @@ export default function AdminReportsPage() {
                 aria-label="Filter by severity"
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value)}
-                className="h-10 px-3 rounded-xl text-xs font-bold"
+                className="h-9 px-2.5 rounded-lg text-xs font-semibold"
                 style={{
-                  backgroundColor: palette.subtleSurface,
+                  backgroundColor: palette.canvas,
                   border: `1px solid ${palette.hairline}`,
                   color: palette.text,
                 }}
@@ -134,8 +133,8 @@ export default function AdminReportsPage() {
         {!loading && reports.length === 0 ? (
           <StateBanner
             kind="empty"
-            title="No reports match filters"
-            message="Adjust the status or severity filters to view all safety reports."
+            title="No matching reports"
+            message="Adjust the status or severity filters to view safety reports."
             actionLabel="Reset Filters"
             onAction={() => {
               setStatusFilter('all');
@@ -143,15 +142,29 @@ export default function AdminReportsPage() {
             }}
             mode={mode}
           />
-        ) : null}
-
-        <div className="flex flex-col gap-3">
-          {reports.map((r) => (
-            <SurfaceCard key={r.id} mode={mode}>
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        ) : (
+          <div
+            className="rounded-xl divide-y"
+            style={{
+              backgroundColor: palette.surface,
+              border: `1px solid ${palette.hairline}`,
+              borderColor: palette.hairline,
+            }}
+          >
+            {reports.map((r) => (
+              <div
+                key={r.id}
+                className="p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                style={{ borderColor: palette.hairline }}
+              >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                    <span className="font-extrabold text-base">{r.title}</span>
+                    <span className="font-mono text-xs tabular-nums" style={{ color: palette.safe }}>
+                      #{String(r.id).padStart(3, '0')}
+                    </span>
+                    <span className="font-display font-bold text-base">
+                      {r.title}
+                    </span>
                     <SafetyBadge
                       label={r.severity.toUpperCase()}
                       tone={getSeverityTone(r.severity)}
@@ -164,21 +177,16 @@ export default function AdminReportsPage() {
                       mode={mode}
                       compact
                     />
-                    <SafetyBadge
-                      label={`${r.upvotes} Confirmations`}
-                      tone="info"
-                      mode={mode}
-                      compact
-                    />
                   </div>
                   <p className="text-sm mb-2">{r.description}</p>
                   <div
-                    className="text-xs tabular-nums flex flex-wrap gap-x-4 gap-y-1"
+                    className="font-mono text-[11px] tabular-nums flex flex-wrap gap-x-4 gap-y-1"
                     style={{ color: palette.mutedText }}
                   >
-                    <span>Location: {r.location_name}</span>
-                    <span>Category: {r.category.replace(/_/g, ' ')}</span>
-                    <span>Reporter: {r.reporter_name}</span>
+                    <span>{r.location_name}</span>
+                    <span>{r.category.replace(/_/g, ' ')}</span>
+                    <span>{r.upvotes} upvotes</span>
+                    <span>by {r.reporter_name}</span>
                     <span>{formatRelativeTime(r.created_at)}</span>
                   </div>
                 </div>
@@ -216,9 +224,9 @@ export default function AdminReportsPage() {
                   ) : null}
                 </div>
               </div>
-            </SurfaceCard>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </AdminShell>
   );
