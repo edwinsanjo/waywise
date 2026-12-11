@@ -3,6 +3,11 @@
     "name": "SafeRoute",
     "slug": "saferoute-mobile",
     "version": "1.0.0",
+    "scheme": [
+      "saferoute",
+      "com.saferoute.app",
+      "com.googleusercontent.apps.967776029583-1rpefavt9leh1v8iurvrtfmr4m2tth6r"
+    ],
     "orientation": "portrait",
     "platforms": ["android"],
     "userInterfaceStyle": "automatic",

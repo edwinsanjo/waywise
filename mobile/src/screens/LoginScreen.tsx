@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -10,13 +10,22 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import * as Google from 'expo-auth-session/providers/google';
 import { DEFAULT_CORRIDOR } from '@saferoute/shared';
 import { ActionButton, SafetyBadge, StateBanner, SurfaceCard } from '@saferoute/ui';
 import { useAppContext } from '../context/AppContext';
 
+WebBrowser.maybeCompleteAuthSession();
+
+const GOOGLE_ANDROID_CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ||
+  '967776029583-1rpefavt9leh1v8iurvrtfmr4m2tth6r.apps.googleusercontent.com';
+
 export function LoginScreen() {
   const {
     login,
+    googleLogin,
     register,
     api,
     apiBaseUrl,
@@ -44,6 +53,71 @@ export function LoginScreen() {
   const [resetCode, setResetCode] = useState('');
   const [resetPass, setResetPass] = useState('');
   const [resetMsg, setResetMsg] = useState<string | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const handledGoogleTokenRef = useRef<string | null>(null);
+
+  const [googleRequest, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
+    androidClientId: GOOGLE_ANDROID_CLIENT_ID,
+    selectAccount: true,
+  });
+
+  useEffect(() => {
+    if (!googleResponse) return;
+
+    if (googleResponse.type === 'cancel' || googleResponse.type === 'dismiss') {
+      setGoogleBusy(false);
+      return;
+    }
+
+    if (googleResponse.type === 'error') {
+      setGoogleBusy(false);
+      setError(googleResponse.error?.message || 'Google authentication failed.');
+      return;
+    }
+
+    if (googleResponse.type === 'success') {
+      const idToken =
+        googleResponse.authentication?.idToken || googleResponse.params?.id_token || '';
+      const accessToken =
+        googleResponse.authentication?.accessToken ||
+        googleResponse.params?.access_token ||
+        '';
+      const tokenKey = idToken || accessToken;
+      if (!tokenKey || handledGoogleTokenRef.current === tokenKey) {
+        return;
+      }
+
+      handledGoogleTokenRef.current = tokenKey;
+      setGoogleBusy(true);
+      setError(null);
+      googleLogin({
+        idToken: idToken || undefined,
+        accessToken: accessToken || undefined,
+        homeArea: homeArea.trim() || DEFAULT_CORRIDOR.label,
+      })
+        .catch((err) => {
+          handledGoogleTokenRef.current = null;
+          setError(err instanceof Error ? err.message : 'Google authentication failed.');
+        })
+        .finally(() => {
+          setGoogleBusy(false);
+        });
+    }
+  }, [googleResponse, googleLogin, homeArea]);
+
+  const handleGooglePress = async () => {
+    setError(null);
+    setGoogleBusy(true);
+    try {
+      const result = await promptGoogleAsync();
+      if (result.type === 'cancel' || result.type === 'dismiss') {
+        setGoogleBusy(false);
+      }
+    } catch (err) {
+      setGoogleBusy(false);
+      setError(err instanceof Error ? err.message : 'Could not start Google sign-in.');
+    }
+  };
 
   const handleSubmit = async () => {
     setError(null);
@@ -257,7 +331,22 @@ export function LoginScreen() {
                   : 'Sign In'
             }
             onPress={handleSubmit}
-            disabled={busy}
+            disabled={busy || googleBusy}
+            fullWidth
+            mode={mode}
+          />
+
+          <View style={styles.oauthDivider}>
+            <View style={[styles.dividerLine, { backgroundColor: palette.hairline }]} />
+            <Text style={[styles.dividerLabel, { color: palette.mutedText }]}>OR</Text>
+            <View style={[styles.dividerLine, { backgroundColor: palette.hairline }]} />
+          </View>
+
+          <ActionButton
+            label={googleBusy ? 'Connecting to Google…' : 'Continue with Google'}
+            onPress={handleGooglePress}
+            variant="outline"
+            disabled={!googleRequest || busy || googleBusy}
             fullWidth
             mode={mode}
           />
@@ -488,6 +577,21 @@ const styles = StyleSheet.create({
   },
   spacer: {
     marginBottom: 12,
+  },
+  oauthDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: 12,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  dividerLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   input: {
     minHeight: 48,

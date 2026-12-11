@@ -25,6 +25,8 @@ export function createDatabase(dbPath = process.env.SAFEROUTE_DB || DEFAULT_DB_P
       home_area TEXT NOT NULL DEFAULT 'Downtown Metro District',
       emergency_note TEXT NOT NULL DEFAULT '',
       reset_code TEXT,
+      auth_provider TEXT NOT NULL DEFAULT 'local',
+      google_sub TEXT,
       created_at TEXT NOT NULL
     );
 
@@ -187,5 +189,14 @@ export function createDatabase(dbPath = process.env.SAFEROUTE_DB || DEFAULT_DB_P
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
   `);
+
+  const userColumns = new Set(db.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
+  if (!userColumns.has('auth_provider')) {
+    db.exec(`ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'local';`);
+  }
+  if (!userColumns.has('google_sub')) {
+    db.exec(`ALTER TABLE users ADD COLUMN google_sub TEXT;`);
+  }
+
   return db;
 }

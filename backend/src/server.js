@@ -1,4 +1,5 @@
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { URL } from 'node:url';
 import { createDatabase } from './db.js';
 import { seedDatabase } from './seed.js';
@@ -51,8 +52,92 @@ function sanitizeUser(row) {
     phoneVerified: Boolean(row.phone_verified),
     homeArea: row.home_area,
     emergencyNote: row.emergency_note,
+    authProvider: row.auth_provider || 'local',
     createdAt: row.created_at,
   };
+}
+
+const DEFAULT_GOOGLE_CLIENT_ID =
+  '967776029583-1rpefavt9leh1v8iurvrtfmr4m2tth6r.apps.googleusercontent.com';
+
+function getAllowedGoogleClientIds() {
+  const configured = process.env.GOOGLE_OAUTH_CLIENT_IDS || DEFAULT_GOOGLE_CLIENT_ID;
+  return new Set(
+    configured
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+}
+
+async function defaultVerifyGoogleToken({ idToken, accessToken }) {
+  const allowedClientIds = getAllowedGoogleClientIds();
+
+  if (idToken) {
+    const res = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+    );
+    if (!res.ok) {
+      throw new Error('Invalid Google ID token.');
+    }
+    const payload = await res.json();
+    const iss = String(payload.iss || '');
+    if (iss !== 'https://accounts.google.com' && iss !== 'accounts.google.com') {
+      throw new Error('Untrusted Google token issuer.');
+    }
+    const aud = String(payload.aud || '');
+    const azp = String(payload.azp || '');
+    if (!allowedClientIds.has(aud) && !allowedClientIds.has(azp)) {
+      throw new Error('Google token client ID mismatch.');
+    }
+    const emailVerified = payload.email_verified === true || payload.email_verified === 'true';
+    if (!emailVerified || !payload.email || !payload.sub) {
+      throw new Error('Google account email is not verified.');
+    }
+    const expSec = Number(payload.exp || 0);
+    if (expSec && Date.now() / 1000 > expSec) {
+      throw new Error('Google ID token has expired.');
+    }
+    return {
+      sub: String(payload.sub),
+      email: String(payload.email).trim().toLowerCase(),
+      name: String(payload.name || payload.email.split('@')[0]).trim(),
+    };
+  }
+
+  if (accessToken) {
+    const tokenInfoRes = await fetch(
+      `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+    );
+    if (!tokenInfoRes.ok) {
+      throw new Error('Invalid Google access token.');
+    }
+    const tokenInfo = await tokenInfoRes.json();
+    const aud = String(tokenInfo.aud || '');
+    const azp = String(tokenInfo.azp || '');
+    if (!allowedClientIds.has(aud) && !allowedClientIds.has(azp)) {
+      throw new Error('Google access token client ID mismatch.');
+    }
+
+    const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!userInfoRes.ok) {
+      throw new Error('Failed to fetch Google profile.');
+    }
+    const profile = await userInfoRes.json();
+    const emailVerified = profile.email_verified === true || profile.email_verified === 'true';
+    if (!emailVerified || !profile.email || !profile.sub) {
+      throw new Error('Google account email is not verified.');
+    }
+    return {
+      sub: String(profile.sub),
+      email: String(profile.email).trim().toLowerCase(),
+      name: String(profile.name || profile.email.split('@')[0]).trim(),
+    };
+  }
+
+  throw new Error('Missing Google credentials.');
 }
 
 function parseOrder(orderParam, defaultOrder = 'desc') {
@@ -92,7 +177,7 @@ function checkOverdueJourneys(db, userId) {
   }
 }
 
-export function createAppServer({ dbPath } = {}) {
+export function createAppServer({ dbPath, verifyGoogleToken = defaultVerifyGoogleToken } = {}) {
   const db = createDatabase(dbPath);
   seedDatabase(db);
 
@@ -209,6 +294,10 @@ export function createAppServer({ dbPath } = {}) {
         const body = await readJsonBody(req);
         const identifier = String(body.email || body.identifier || '').trim().toLowerCase();
         const password = String(body.password || '');
+        if (!identifier || !password) {
+          sendJson(res, 401, { error: 'Invalid email/phone or password.' });
+          return;
+        }
 
         const user = db
           .prepare('SELECT * FROM users WHERE LOWER(email) = ? OR phone = ?')
@@ -220,6 +309,68 @@ export function createAppServer({ dbPath } = {}) {
 
         const token = signToken({ userId: user.id, role: user.role });
         sendJson(res, 200, { token, user: sanitizeUser(user) });
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/google') {
+        const body = await readJsonBody(req);
+        const idToken = typeof body.idToken === 'string' ? body.idToken.trim() : '';
+        const accessToken = typeof body.accessToken === 'string' ? body.accessToken.trim() : '';
+        if (!idToken && !accessToken) {
+          sendJson(res, 400, { error: 'Google idToken or accessToken is required.' });
+          return;
+        }
+
+        let identity;
+        try {
+          identity = await verifyGoogleToken({ idToken, accessToken });
+        } catch (err) {
+          sendJson(res, 401, {
+            error: err instanceof Error ? err.message : 'Google token verification failed.',
+          });
+          return;
+        }
+
+        const nowIso = new Date().toISOString();
+        let user = db
+          .prepare('SELECT * FROM users WHERE google_sub = ? OR LOWER(email) = ?')
+          .get(identity.sub, identity.email);
+        let isNewUser = false;
+
+        if (user) {
+          db.prepare(
+            `UPDATE users
+             SET google_sub = COALESCE(google_sub, ?),
+                 email_verified = 1,
+                 name = CASE WHEN TRIM(name) = '' THEN ? ELSE name END
+             WHERE id = ?`
+          ).run(identity.sub, identity.name, user.id);
+          user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+        } else {
+          isNewUser = true;
+          const homeArea = String(body.homeArea || 'Downtown Metro District').trim() || 'Downtown Metro District';
+          const randomPasswordHash = hashPassword(crypto.randomBytes(32).toString('hex'));
+          const result = db
+            .prepare(
+              `INSERT INTO users (name, email, phone, password_hash, role, email_verified, phone_verified, home_area, emergency_note, auth_provider, google_sub, created_at)
+               VALUES (?, ?, '', ?, 'user', 1, 0, ?, '', 'google', ?, ?)`
+            )
+            .run(identity.name, identity.email, randomPasswordHash, homeArea, identity.sub, nowIso);
+          const userId = Number(result.lastInsertRowid);
+
+          db.prepare(
+            `INSERT INTO notifications (user_id, type, title, body, is_read, created_at) VALUES (?, 'safety_alert', ?, ?, 0, ?)`
+          ).run(
+            userId,
+            'Welcome to SafeRoute',
+            'Your Google email is verified. Add a phone number & trusted contacts in Profile to enable one-tap SOS.',
+            nowIso
+          );
+          user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+        }
+
+        const token = signToken({ userId: user.id, role: user.role });
+        sendJson(res, isNewUser ? 201 : 200, { token, user: sanitizeUser(user), isNewUser });
         return;
       }
 

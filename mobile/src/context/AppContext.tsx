@@ -42,6 +42,11 @@ interface AppContextValue {
   updateApiBaseUrl: (url: string) => Promise<void>;
   toggleTheme: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
+  googleLogin: (payload: {
+    idToken?: string;
+    accessToken?: string;
+    homeArea?: string;
+  }) => Promise<void>;
   register: (payload: {
     name: string;
     email: string;
@@ -173,6 +178,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [api]
   );
 
+  const googleLogin = useCallback(
+    async (payload: {
+      idToken?: string;
+      accessToken?: string;
+      homeArea?: string;
+    }) => {
+      const res = await api.googleLogin(payload);
+      tokenRef.current = res.token;
+      setToken(res.token);
+      setUser(res.user);
+      await AsyncStorage.setItem(TOKEN_KEY, res.token);
+    },
+    [api]
+  );
+
   const register = useCallback(
     async (payload: {
       name: string;
@@ -219,6 +239,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateApiBaseUrl,
       toggleTheme,
       login,
+      googleLogin,
       register,
       refreshProfile,
       setUser,
@@ -236,6 +257,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateApiBaseUrl,
       toggleTheme,
       login,
+      googleLogin,
       register,
       refreshProfile,
       logout,

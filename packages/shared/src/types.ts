@@ -10,6 +10,7 @@ export interface SafeUser {
   phoneVerified: boolean;
   homeArea: string;
   emergencyNote: string;
+  authProvider?: 'local' | 'google';
   createdAt: string;
 }
 

@@ -125,6 +125,20 @@ export class SafeRouteApiClient {
     });
   }
 
+  googleLogin(payload: {
+    idToken?: string;
+    accessToken?: string;
+    homeArea?: string;
+  }) {
+    return this.request<{ token: string; user: SafeUser; isNewUser?: boolean }>(
+      '/api/auth/google',
+      {
+        method: 'POST',
+        body: payload,
+      }
+    );
+  }
+
   requestPasswordReset(email: string) {
     return this.request<{ message: string; demoResetCode: string }>('/api/auth/request-reset', {
       method: 'POST',

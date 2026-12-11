@@ -200,3 +200,54 @@ test('SafeRoute API covers all 12 modules and sorting options', async (t) => {
   assert.equal(resolveSos.status, 200);
   assert.equal(resolveSos.json.alert.status, 'resolved');
 });
+
+test('Google OAuth login creates new account and links repeat sign-ins', async (t) => {
+  const server = createAppServer({
+    dbPath: ':memory:',
+    verifyGoogleToken: async ({ idToken }) => {
+      if (idToken === 'valid-google-token') {
+        return {
+          sub: 'google-sub-12345',
+          email: 'priya.google@example.com',
+          name: 'Priya Menon',
+        };
+      }
+      throw new Error('Invalid Google ID token.');
+    },
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  const missingToken = await api(baseUrl, '/api/auth/google', {
+    method: 'POST',
+    body: {},
+  });
+  assert.equal(missingToken.status, 400);
+
+  const badToken = await api(baseUrl, '/api/auth/google', {
+    method: 'POST',
+    body: { idToken: 'bad-token' },
+  });
+  assert.equal(badToken.status, 401);
+
+  const firstSignIn = await api(baseUrl, '/api/auth/google', {
+    method: 'POST',
+    body: { idToken: 'valid-google-token', homeArea: 'Indiranagar Sector 2' },
+  });
+  assert.equal(firstSignIn.status, 201);
+  assert.equal(firstSignIn.json.isNewUser, true);
+  assert.equal(firstSignIn.json.user.email, 'priya.google@example.com');
+  assert.equal(firstSignIn.json.user.emailVerified, true);
+  assert.equal(firstSignIn.json.user.authProvider, 'google');
+  assert.ok(firstSignIn.json.token);
+
+  const secondSignIn = await api(baseUrl, '/api/auth/google', {
+    method: 'POST',
+    body: { idToken: 'valid-google-token' },
+  });
+  assert.equal(secondSignIn.status, 200);
+  assert.equal(secondSignIn.json.isNewUser, false);
+  assert.equal(secondSignIn.json.user.id, firstSignIn.json.user.id);
+});
