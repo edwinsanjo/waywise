@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Download, Moon, Radio, Shield, Sun } from 'lucide-react';
+import { ArrowRight, Download, Moon, Radio, Sun } from 'lucide-react';
 import { SAFETY_DISCLAIMER } from '@saferoute/shared';
 import { useAdminContext } from './AdminContext';
 
@@ -65,12 +65,14 @@ export function AndroidDownloadView({ metadata }: { metadata: ApkMetadata }) {
         }}
       >
         <div className="flex items-center gap-3">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ backgroundColor: '#1c2541', border: '1px solid #5bc0be' }}
-          >
-            <Shield className="w-4 h-4" style={{ color: '#5bc0be' }} />
-          </div>
+          <img
+            src="/logo.png"
+            alt="SafeRoute logo"
+            width={32}
+            height={32}
+            className="w-8 h-8 rounded-lg object-cover"
+            style={{ border: '1px solid #3a506b' }}
+          />
           <span className="font-display font-extrabold text-base tracking-tight text-white">
             SafeRoute
           </span>
@@ -104,16 +106,26 @@ export function AndroidDownloadView({ metadata }: { metadata: ApkMetadata }) {
       {/* Focused Single-Column Download Flow */}
       <main className="flex-1 px-5 py-10 sm:py-16 max-w-2xl w-full mx-auto flex flex-col gap-10">
         <section className="flex flex-col items-start">
-          <span
-            className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold mb-4"
-            style={{
-              backgroundColor: palette.safeContainer,
-              border: `1px solid ${palette.safe}`,
-              color: palette.safe,
-            }}
-          >
-            Android App · v{metadata.version}
-          </span>
+          <div className="flex items-center gap-3.5 mb-4">
+            <img
+              src="/logo.png"
+              alt="SafeRoute Android app icon"
+              width={52}
+              height={52}
+              className="w-13 h-13 rounded-xl object-cover"
+              style={{ border: `1px solid ${palette.hairline}` }}
+            />
+            <span
+              className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold"
+              style={{
+                backgroundColor: palette.safeContainer,
+                border: `1px solid ${palette.safe}`,
+                color: palette.safe,
+              }}
+            >
+              Android App · v{metadata.version}
+            </span>
+          </div>
 
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.1] mb-4">
             Download SafeRoute for Android

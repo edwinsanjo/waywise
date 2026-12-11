@@ -16,6 +16,10 @@ export const metadata: Metadata = {
   title: 'SafeRoute — Civic Safety Telemetry & Operations',
   description:
     'Safety Operations Console, Live Journey Tracker, and Android APK portal for SafeRoute.',
+  icons: {
+    icon: '/logo.png',
+    apple: '/logo.png',
+  },
 };
 
 export default function RootLayout({
