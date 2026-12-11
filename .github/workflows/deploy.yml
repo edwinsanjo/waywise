@@ -78,14 +78,35 @@ jobs:
           ./gradlew assembleRelease --no-daemon
 
       - name: Prepare APK artifact & metadata
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p artifacts
           cp mobile/android/app/build/outputs/apk/release/app-release.apk artifacts/saferoute.apk
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+            BUILD_TOOLS=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)
+            "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -f -p 4 artifacts/saferoute.apk artifacts/saferoute-aligned.apk
+            mv artifacts/saferoute-aligned.apk artifacts/saferoute.apk
+            "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" sign \
+              --ks release.keystore \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
+              --key-pass "pass:${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" \
+              artifacts/saferoute.apk
+            rm -f release.keystore
+            RELEASE_SIGNED=true
+          else
+            RELEASE_SIGNED=false
+          fi
           SHA=$(sha256sum artifacts/saferoute.apk | awk '{print $1}')
           SIZE=$(stat -c%s artifacts/saferoute.apk)
           BUILT_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          printf '{"version":"1.0.0","packageName":"com.saferoute.app","apiUrl":"https://waywise.crucibles.studio","sizeBytes":%s,"sha256":"%s","builtAt":"%s"}\n' \
-            "$SIZE" "$SHA" "$BUILT_AT" > artifacts/apk-meta.json
+          printf '{"version":"1.0.0","packageName":"com.saferoute.app","apiUrl":"https://waywise.crucibles.studio","sizeBytes":%s,"sha256":"%s","builtAt":"%s","releaseSigned":%s}\n' \
+            "$SIZE" "$SHA" "$BUILT_AT" "$RELEASE_SIGNED" > artifacts/apk-meta.json
 
       - name: Upload APK artifact for deploy job
         uses: actions/upload-artifact@v4
@@ -124,8 +145,15 @@ jobs:
 
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$VM_USER@$VM_HOST" \
             "mkdir -p \$HOME/waywise/artifacts"
-          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
-            artifacts/saferoute.apk artifacts/apk-meta.json "$VM_USER@$VM_HOST:~/waywise/artifacts/"
+          IS_RELEASE_SIGNED=$(grep -q '"releaseSigned":true' artifacts/apk-meta.json && echo yes || echo no)
+          SERVER_HAS_APK=$(ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$VM_USER@$VM_HOST" \
+            "[ -f \$HOME/waywise/artifacts/saferoute.apk ] && echo yes || echo no")
+          if [ "$IS_RELEASE_SIGNED" = "yes" ] || [ "$SERVER_HAS_APK" = "no" ]; then
+            scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+              artifacts/saferoute.apk artifacts/apk-meta.json "$VM_USER@$VM_HOST:~/waywise/artifacts/"
+          else
+            echo "Keeping existing release-signed saferoute.apk on server (CI keystore secrets not configured)."
+          fi
 
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$VM_USER@$VM_HOST" \
             "SAFEROUTE_SECRET_ARG=$(printf '%q' "$SAFEROUTE_SECRET") bash -s" <<'REMOTE_EOF'
