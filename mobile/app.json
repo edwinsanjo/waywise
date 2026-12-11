@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "SafeRoute",
+    "slug": "saferoute-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "platforms": ["android"],
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.saferoute.app",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SafeRoute uses your GPS coordinates for SOS alerts, nearby help hubs, and live location sharing."
+        }
+      ]
+    ]
+  }
+}

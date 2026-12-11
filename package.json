@@ -1,0 +1,25 @@
+{
+  "name": "saferoute-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "web",
+    "mobile"
+  ],
+  "scripts": {
+    "test:backend": "npm --prefix backend test",
+    "dev:backend": "node --watch backend/src/server.js",
+    "dev:web": "npm --workspace=web run dev",
+    "dev:mobile": "npm --workspace=mobile run start",
+    "build:web": "npm --workspace=web run build",
+    "typecheck:shared": "tsc --noEmit -p packages/shared/tsconfig.json",
+    "typecheck:ui": "tsc --noEmit -p packages/ui/tsconfig.json",
+    "typecheck:web": "tsc --noEmit -p web/tsconfig.json",
+    "typecheck:mobile": "npm --workspace=mobile run typecheck"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

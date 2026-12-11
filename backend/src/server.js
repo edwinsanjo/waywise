@@ -1,57 +1,8 @@
 import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath, URL } from 'node:url';
+import { URL } from 'node:url';
 import { createDatabase } from './db.js';
 import { seedDatabase } from './seed.js';
 import { hashPassword, verifyPassword, signToken, verifyToken, haversineKm } from './auth.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const WEB_BUILD_DIR = path.resolve(__dirname, '..', '..', 'saferoute_app', 'build', 'web');
-
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.mjs': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.ttf': 'font/ttf',
-  '.otf': 'font/otf',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.wasm': 'application/wasm',
-};
-
-function tryServeWebAsset(reqPath, res) {
-  if (!fs.existsSync(path.join(WEB_BUILD_DIR, 'index.html'))) {
-    return false;
-  }
-  const cleanPath = decodeURIComponent(reqPath).replace(/^\/+/, '');
-  const candidate = path.resolve(WEB_BUILD_DIR, cleanPath || 'index.html');
-  if (!candidate.startsWith(WEB_BUILD_DIR)) {
-    return false;
-  }
-
-  let targetFile = candidate;
-  if (!fs.existsSync(targetFile) || fs.statSync(targetFile).isDirectory()) {
-    // SPA fallback for Flutter GoRouter path URLs (e.g. /routes, /sos, /admin)
-    if (path.extname(cleanPath)) {
-      return false;
-    }
-    targetFile = path.join(WEB_BUILD_DIR, 'index.html');
-  }
-
-  const ext = path.extname(targetFile).toLowerCase();
-  res.writeHead(200, {
-    'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-  });
-  fs.createReadStream(targetFile).pipe(res);
-  return true;
-}
 
 function sendJson(res, statusCode, payload) {
   const body = JSON.stringify(payload);
@@ -1420,6 +1371,50 @@ export function createAppServer({ dbPath } = {}) {
         return;
       }
 
+      const adminSosMatch = pathname.match(/^\/api\/admin\/sos\/(\d+)\/status$/);
+      if (method === 'PATCH' && adminSosMatch) {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        const alertId = Number(adminSosMatch[1]);
+        const body = await readJsonBody(req);
+        const status = ['resolved', 'cancelled', 'active'].includes(body.status) ? body.status : null;
+        if (!status) {
+          sendJson(res, 400, { error: 'Status must be resolved, cancelled, or active.' });
+          return;
+        }
+        const existing = db.prepare('SELECT * FROM emergency_alerts WHERE id = ?').get(alertId);
+        if (!existing) {
+          sendJson(res, 404, { error: 'SOS alert not found.' });
+          return;
+        }
+        const nowIso = new Date().toISOString();
+        const reason = String(
+          body.reason || (status === 'resolved' ? 'Resolved by Safety Operations Center' : 'Updated by Safety Operations Center')
+        ).trim();
+        db.prepare(
+          'UPDATE emergency_alerts SET status = ?, cancel_reason = ?, resolved_at = ? WHERE id = ?'
+        ).run(status, reason, status === 'active' ? null : nowIso, alertId);
+
+        db.prepare(
+          `INSERT INTO notifications (user_id, type, title, body, is_read, created_at) VALUES (?, 'sos', ?, ?, 0, ?)`
+        ).run(
+          existing.user_id,
+          `SOS Alert ${status === 'resolved' ? 'Resolved' : 'Updated'}`,
+          `Safety Operations updated your SOS alert: ${reason}`,
+          nowIso
+        );
+
+        const updated = db
+          .prepare(
+            `SELECT e.*, u.name AS user_name, u.phone AS user_phone
+             FROM emergency_alerts e JOIN users u ON u.id = e.user_id
+             WHERE e.id = ?`
+          )
+          .get(alertId);
+        sendJson(res, 200, { alert: updated });
+        return;
+      }
+
       const adminServiceDelMatch = pathname.match(/^\/api\/admin\/emergency-services\/(\d+)$/);
       if (method === 'DELETE' && adminServiceDelMatch) {
         const admin = requireAdmin(req, res);
@@ -1432,12 +1427,6 @@ export function createAppServer({ dbPath } = {}) {
         }
         sendJson(res, 200, { deleted: true });
         return;
-      }
-
-      if (method === 'GET' && !pathname.startsWith('/api/')) {
-        if (tryServeWebAsset(pathname, res)) {
-          return;
-        }
       }
 
       sendJson(res, 404, { error: `Route ${method} ${pathname} not found.` });

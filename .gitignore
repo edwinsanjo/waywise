@@ -4,6 +4,19 @@ backend/saferoute.db-shm
 backend/saferoute.db-wal
 backend/node_modules/
 
+# Monorepo / Next.js / Expo build artifacts
+node_modules/
+**/node_modules/
+.env
+.env.local
+web/.next/
+web/out/
+web/next-env.d.ts
+*.tsbuildinfo
+mobile/.expo/
+mobile/android/
+mobile/ios/
+
 # Impeccable runtime scratch captures
 .impeccable/review/
 .impeccable/questions/

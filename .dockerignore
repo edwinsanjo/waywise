@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+.git
+**/.next
+**/.expo
+**/android
+**/ios
+backend/saferoute.db
+backend/saferoute.db-*
+.env

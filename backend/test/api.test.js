@@ -183,4 +183,20 @@ test('SafeRoute API covers all 12 modules and sorting options', async (t) => {
   });
   assert.equal(verifyReport.status, 200);
   assert.equal(verifyReport.json.report.status, 'verified');
+
+  // Admin SOS status update
+  const adminSosTrigger = await api(baseUrl, '/api/sos', {
+    method: 'POST',
+    token: userToken,
+    body: { latitude: 12.974, longitude: 77.641, address: 'Metro Gate', message: 'Test SOS' },
+  });
+  assert.equal(adminSosTrigger.status, 201);
+
+  const resolveSos = await api(baseUrl, `/api/admin/sos/${adminSosTrigger.json.alert.id}/status`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { status: 'resolved', reason: 'Patrol dispatched and confirmed safe' },
+  });
+  assert.equal(resolveSos.status, 200);
+  assert.equal(resolveSos.json.alert.status, 'resolved');
 });

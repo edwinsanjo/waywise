@@ -1,63 +1,80 @@
 # SafeRoute – Personal Safety & Smart Urban Mobility
 
-SafeRoute is a full-stack **Flutter (Android & Web)** and **Node.js + SQLite** application combining personal safety tools with smart urban mobility.
+SafeRoute is a Docker-first, TypeScript monorepo combining a **Node.js + SQLite** REST API, a **Next.js** Web Admin Operations Console & Public Live Share Tracker, a **React Native (Expo)** Android Mobile App, and shared reusable packages (`@saferoute/shared` & `@saferoute/ui`).
 
 ## Project Structure
 
-- `backend/` — Node.js REST API (`node:http` + built-in `node:sqlite`) implementing all 12 modules, SQLite schema (`saferoute.db`), token authentication, and server-side sorting.
-- `saferoute_app/` — Flutter application targeting **Android** and **Web**, structured with MVVM (`ViewModel` + `Repository` + `Services`) and `go_router`.
+- `backend/` — Zero-dependency Node.js 24 REST API (`node:http` + `node:sqlite`) implementing all 12 modules, SQLite persistence (`saferoute.db`), HMAC token auth, and server-side sorting.
+- `packages/shared/` — `@saferoute/shared`: Shared TypeScript models, `SafeRouteApiClient`, Daylight Atlas / Night Commute design tokens, sort option configs, cartographic map projection math, and React hooks.
+- `packages/ui/` — `@saferoute/ui`: Cross-platform reusable UI components (`SafetyBadge`, `SurfaceCard`, `ActionButton`, `StateBanner`, `StatStrip`, `SortFilterBar`, `SafetyMapCanvas`) with `.tsx` (Next.js Web) and `.native.tsx` (React Native Android) implementations.
+- `web/` — Next.js App Router Web Application:
+  - **Admin Operations Console** (`/`, `/login`, `/reports`, `/hubs`, `/users`) — Live metrics, SOS dispatch feed, community report moderation, user monitor, and emergency hub CRUD.
+  - **Public Live Share Tracker** (`/track`, `/track/[token]`) — Real-time trusted-contact journey tracker with GPS breadcrumbs.
+- `mobile/` — React Native (Expo) Android Mobile App covering all 11 commuter safety & urban mobility modules.
 
-## Quick Start
+## Single-Command Docker Startup
 
-### 1. Start the Backend Server
-
-Requires Node.js >= 22.5 (tested on Node v24.13.0, zero external npm install required):
-
+### Development Stack (Hot Reload: Backend + Next.js Web + Expo Metro)
 ```bash
-cd backend
-npm start
+docker compose -f docker-compose.dev.yml up --build
 ```
+- **Next.js Web Admin & Tracker:** `http://localhost:3001`
+- **Backend REST API:** `http://localhost:3000`
+- **Expo Metro Bundler (Android):** `http://localhost:8081`
 
-The API listens on `http://localhost:3000` (and seeds `backend/saferoute.db` automatically on first run). When `saferoute_app/build/web` is built, the same server also serves the Flutter Web app directly at `http://localhost:3000/`.
-
-Run backend tests:
+### Production Stack (Backend + Next.js Standalone Web)
 ```bash
-cd backend
-npm test
+docker compose up --build -d
+# or explicitly:
+docker compose -f docker-compose.prod.yml up --build -d
 ```
+- **Next.js Web Admin & Tracker:** `http://localhost:3001`
+- **Backend REST API:** `http://localhost:3000` (connect Android devices/emulators to this endpoint; Android emulator uses `http://10.0.2.2:3000`).
 
-### 2. Run the Flutter App (Web or Android)
+## Local Development (Without Docker)
 
 ```bash
-cd saferoute_app
-flutter pub get --offline
-flutter run -d chrome       # Web (uses http://localhost:3000)
-flutter run -d android      # Android emulator (uses http://10.0.2.2:3000)
-```
+# 1. Install monorepo dependencies
+npm install
 
-Run Flutter static analysis and tests:
-```bash
-cd saferoute_app
-flutter analyze
-flutter test
+# 2. Run backend API (http://localhost:3000)
+npm run dev:backend
+
+# 3. Run Next.js web app (http://localhost:3001)
+npm run dev:web
+
+# 4. Run React Native Android app
+npm run dev:mobile
 ```
 
 ## Demo Accounts
 
-- **Commuter:** `ananya@saferoute.app` / `SafeRoute@123`
-- **Admin:** `admin@saferoute.app` / `AdminSafe@123`
+- **Admin (Next.js Web Console):** `admin@saferoute.app` / `AdminSafe@123`
+- **Commuter (React Native Android App):** `ananya@saferoute.app` / `SafeRoute@123`
+- **Demo Live Share Token:** `SR-LIVE-8924` (viewable at `http://localhost:3001/track/SR-LIVE-8924`)
 
-## Implemented Modules (1–12) & Sorting Features
+## Verification Commands
 
-1. **User Registration & Authentication** — Sign up, login, email/phone verification, password reset, profile management, and backend URL config.
-2. **Personal Safety Dashboard** — One-tap SOS button, live GPS display, active share/journey status, quick module grid, urban safety map, recent trips, and verified alerts.
-3. **Emergency SOS & Alert System** — One-tap SOS trigger, GPS coordinates, trusted contact alerts, emergency helpline quick-dial (`112`, `1091`, `100`, `108`), SMS fallback, and false-alarm cancellation with confirmation.
-4. **Live Location Sharing** — Duration presets, trusted contact selection, live share token, progress tracking, GPS ping updates, and stop-sharing control.
-5. **Safe Route Navigation** — Alternative route comparison, custom urban map canvas, lighting/activity/incident metrics, non-guarantee safety disclaimer, and **Sorting** (`Safety Score`, `Fastest Time`, `Shortest Distance`, `Fewest Incidents`, `Street Lighting` + Asc/Desc).
-6. **Public Transportation & Urban Mobility** — Bus, Metro, Auto, and Verified Cab listings with arrivals, fare estimates, search/mode filters, and **Sorting** (`Soonest Arrival`, `Lowest Fare`, `Nearest Stop`, `Safety Rating` + Asc/Desc).
-7. **Nearby Emergency Services** — Police, Hospitals, Pharmacies, and Safe Havens with 24/7 & Open Now filter, call/directions actions, and **Sorting** (`Nearest Distance`, `Fastest Reach`, `Highest Rated`, `Name A–Z` + Asc/Desc).
-8. **Community Safety Reporting** — Incident submission with category, severity, location, optional photo evidence, community confirmation upvotes, and **Sorting** (`Newest First`, `Severity`, `Most Confirmed`, `Nearest` + Asc/Desc).
-9. **Trusted Contacts Management** — Add/remove contacts, toggle Primary SOS, Notify on SOS, and Live Location permissions, with **Sorting** (`Primary Contacts`, `Name A–Z` + Asc/Desc).
-10. **Travel History & Safety Check-ins** — Start journey with arrival timer, Confirm Safe Arrival, missed check-in detection & simulation, status filters, and **Sorting** (`Most Recent`, `Alert Status`, `Safety Score`, `Distance` + Asc/Desc).
-11. **Notifications & Alerts** — Category filtering, unread filter, mark read, and mark all read.
-12. **Admin Management** — Safety & usage metrics, report moderation (`Verify` / `Dismiss`), user activity monitor, and emergency service hub creation.
+```bash
+npm run test:backend
+npm run typecheck:shared
+npm run typecheck:ui
+npm run typecheck:web
+npm run typecheck:mobile
+npm run build:web
+```
+
+## Production Deployment & GitHub Actions CI/CD (`waywise.crucibles.studio`)
+
+* **Live URL:** `https://waywise.crucibles.studio` (Next.js Web Admin Console & Public Live Share Tracker)
+* **API Endpoint:** `https://waywise.crucibles.studio/api/*` (proxied by Caddy to `127.0.0.1:3000`)
+* **Reverse Proxy Config:** [deploy/waywise.caddy](file:///c:/Users/USER/Documents/Projects/waywise/deploy/waywise.caddy)
+* **GitHub Actions Workflow:** [.github/workflows/deploy.yml](file:///c:/Users/USER/Documents/Projects/waywise/.github/workflows/deploy.yml) runs tests, typechecks, and `next build` on every push to `main`, then deploys via SSH + `docker compose -f docker-compose.prod.yml up -d --build`.
+
+### Required GitHub Repository Secrets
+Add these under **Settings → Secrets and variables → Actions** in `edwinsanjo/waywise`:
+* `VM_HOST`: `130.210.50.253`
+* `VM_USER`: `ubuntu`
+* `VM_SSH_KEY`: Private SSH key authorized on the VM
+* `SAFEROUTE_SECRET` *(optional)*: Signing secret for JWT tokens (auto-generated on first deploy if omitted)
+

@@ -1,0 +1,46 @@
+name: saferoute-prod
+
+services:
+  backend:
+    build:
+      context: ./backend
+      target: prod
+    container_name: saferoute-backend-prod
+    restart: unless-stopped
+    ports:
+      - "${BIND_HOST:-0.0.0.0}:${BACKEND_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      SAFEROUTE_DB: /app/data/saferoute.db
+      SAFEROUTE_SECRET: ${SAFEROUTE_SECRET:-saferoute-prod-secret-change-me}
+    volumes:
+      - saferoute_prod_data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  web:
+    build:
+      context: .
+      dockerfile: ./web/Dockerfile
+      target: prod
+    container_name: saferoute-web-prod
+    restart: unless-stopped
+    ports:
+      - "${BIND_HOST:-0.0.0.0}:${WEB_PORT:-3001}:3001"
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      HOSTNAME: 0.0.0.0
+      API_INTERNAL_URL: http://backend:3000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  saferoute_prod_data:
