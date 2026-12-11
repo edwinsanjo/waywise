@@ -38,6 +38,9 @@ services:
       PORT: 3001
       HOSTNAME: 0.0.0.0
       API_INTERNAL_URL: http://backend:3000
+      ANDROID_APK_PATH: /app/artifacts/saferoute.apk
+    volumes:
+      - ./artifacts:/app/artifacts:ro
     depends_on:
       backend:
         condition: service_healthy

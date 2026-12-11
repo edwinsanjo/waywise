@@ -41,6 +41,7 @@ services:
     volumes:
       - ./web/src:/app/web/src
       - ./packages:/app/packages
+      - ./artifacts:/app/artifacts:ro
       - /app/node_modules
       - /app/web/.next
     depends_on:

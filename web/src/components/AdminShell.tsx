@@ -24,6 +24,7 @@ const NAV_ITEMS = [
   { href: '/hubs', label: 'Emergency Hubs', icon: Building2 },
   { href: '/users', label: 'Users & Activity', icon: Users },
   { href: '/track', label: 'Live Share Tracker', icon: Radio },
+  { href: '/android', label: 'Android App APK', icon: Shield },
 ];
 
 export function AdminShell({

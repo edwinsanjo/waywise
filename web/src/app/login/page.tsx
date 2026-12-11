@@ -86,13 +86,21 @@ export default function LoginPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-white/10 text-xs text-slate-400">
           <span>Demo Admin: admin@saferoute.app / AdminSafe@123</span>
-          <Link
-            href="/track"
-            className="inline-flex items-center gap-1.5 font-bold text-teal-300 hover:underline"
-          >
-            <Radio className="w-3.5 h-3.5" />
-            Open Public Live Share Tracker →
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/android"
+              className="inline-flex items-center gap-1.5 font-bold text-teal-300 hover:underline"
+            >
+              Download Android App →
+            </Link>
+            <Link
+              href="/track"
+              className="inline-flex items-center gap-1.5 font-bold text-teal-300 hover:underline"
+            >
+              <Radio className="w-3.5 h-3.5" />
+              Live Share Tracker →
+            </Link>
+          </div>
         </div>
       </div>
 
